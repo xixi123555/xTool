@@ -53,6 +53,11 @@ const OrchestratorPage = lazy(() =>
 const CodePage = lazy(() =>
   import('../features/chat/CodePage').then((module) => ({ default: module.CodePage })),
 );
+const XiangqiPage = lazy(() =>
+  import('../features/games/xiangqi/XiangqiPage').then((module) => ({
+    default: module.XiangqiPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import('../features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
@@ -79,6 +84,7 @@ export function AppRouter() {
             <Route path="/tools/diff" element={<DiffPage />} />
             <Route path="/tools/video" element={<VideoPage />} />
             <Route path="/tools/stock" element={<StockPage />} />
+            <Route path="/games/xiangqi" element={<XiangqiPage />} />
 
             <Route element={<RequireMember />}>
               <Route path="/ai/knowledge" element={<KnowledgePage />} />

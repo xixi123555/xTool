@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Settings,
   Sparkles,
+  Swords,
   TrendingUp,
   Video,
   Wallet,
@@ -51,6 +52,18 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/ai/knowledge', label: '知识库', icon: GraduationCap },
       { path: '/ai/orchestrator', label: '智能体编排', icon: Sparkles },
       { path: '/ai/code', label: '代码助手', icon: Bot, guestAllowed: true },
+    ],
+  },
+  {
+    label: '游戏',
+    items: [
+      {
+        path: '/games/xiangqi',
+        label: '中国象棋',
+        icon: Swords,
+        guestAllowed: true,
+        mobileTab: true,
+      },
     ],
   },
   {

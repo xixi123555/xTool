@@ -1,0 +1,303 @@
+/**
+ * 中国象棋棋盘样式。
+ *
+ * 木纹与棋子都只用 CSS 渐变绘制，不依赖图片资源；
+ * 深色模式下把木色调深、提示色调亮，棋盘仍然清晰。
+ */
+
+.xq-board {
+  --xq-wood-1: #f2d6a4;
+  --xq-wood-2: #dcb277;
+  --xq-line: #7c4a1f;
+  --xq-target: #0f766e;
+  --xq-capture: #dc2626;
+  background:
+    radial-gradient(circle at 24% 10%, rgb(255 255 255 / 0.5), transparent 46%),
+    repeating-linear-gradient(104deg, rgb(122 74 31 / 0.045) 0 2px, transparent 2px 8px),
+    linear-gradient(148deg, var(--xq-wood-1), var(--xq-wood-2));
+  border-radius: 20px;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    0 24px 48px -28px rgb(93 54 16 / 0.75);
+  overflow: hidden;
+}
+
+.dark .xq-board {
+  --xq-wood-1: #b98a52;
+  --xq-wood-2: #8e6335;
+  --xq-line: #321c0b;
+  --xq-target: #5eead4;
+  --xq-capture: #fca5a5;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 24px 56px -24px rgb(0 0 0 / 0.8);
+}
+
+.xq-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.xq-grid line {
+  stroke: var(--xq-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.xq-frame {
+  fill: none;
+  stroke: var(--xq-line);
+  stroke-width: 3;
+}
+
+.xq-frame-inner {
+  fill: none;
+  stroke: var(--xq-line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.xq-mark {
+  fill: none;
+  stroke: var(--xq-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.xq-river {
+  fill: var(--xq-line);
+  opacity: 0.55;
+  font-family: 'KaiTi', 'STKaiti', 'Kaiti SC', 'Songti SC', serif;
+  font-size: 23px;
+  letter-spacing: 8px;
+}
+
+.xq-piece {
+  position: absolute;
+  z-index: 4;
+  width: 9.6%;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #a3753f;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 27%,
+    #fffdf5 0%,
+    #f9ebca 42%,
+    #e8ce9d 76%,
+    #d6b077 100%
+  );
+  box-shadow:
+    0 8px 16px -8px rgb(74 42 8 / 0.65),
+    0 2px 4px rgb(74 42 8 / 0.18),
+    inset 0 1px 1px rgb(255 255 255 / 0.9);
+  color: #a51c1c;
+  font-family: 'KaiTi', 'STKaiti', 'Kaiti SC', 'Songti SC', serif;
+  font-size: clamp(15px, 4.2vw, 26px);
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+  will-change: transform;
+}
+
+.xq-piece::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border: 1px solid rgb(126 80 32 / 0.5);
+  border-radius: inherit;
+  box-shadow: inset 0 0 6px rgb(126 80 32 / 0.18);
+  pointer-events: none;
+}
+
+.xq-piece > span {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+.xq-piece--black {
+  color: #1c2733;
+}
+
+@media (hover: hover) {
+  .xq-piece:not(:disabled):hover {
+    transform: translate(-50%, -50%) translateY(-2px) scale(1.05);
+    box-shadow:
+      0 12px 20px -8px rgb(74 42 8 / 0.7),
+      0 2px 4px rgb(74 42 8 / 0.18),
+      inset 0 1px 1px rgb(255 255 255 / 0.9);
+  }
+}
+
+.xq-piece:disabled {
+  cursor: default;
+}
+
+.xq-piece--selected,
+.xq-piece--selected:hover {
+  z-index: 7;
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow:
+    0 0 0 3px var(--xq-target),
+    0 0 0 8px color-mix(in srgb, var(--xq-target) 22%, transparent),
+    0 14px 24px -8px rgb(74 42 8 / 0.8),
+    inset 0 1px 1px rgb(255 255 255 / 0.95);
+}
+
+.xq-piece--moved {
+  animation: xq-drop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.xq-piece--check {
+  animation: xq-check 1.1s ease-in-out infinite;
+}
+
+@keyframes xq-drop {
+  from {
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes xq-check {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgb(220 38 38 / 0.6),
+      0 8px 16px -8px rgb(74 42 8 / 0.65);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9px rgb(220 38 38 / 0),
+      0 8px 16px -8px rgb(74 42 8 / 0.65);
+  }
+}
+
+.xq-last {
+  position: absolute;
+  z-index: 2;
+  width: 7%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed color-mix(in srgb, var(--xq-target) 70%, transparent);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.xq-last--to {
+  border-style: solid;
+  border-color: var(--xq-target);
+  background: color-mix(in srgb, var(--xq-target) 9%, transparent);
+}
+
+.xq-target {
+  position: absolute;
+  z-index: 6;
+  width: 11.2%;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+
+.xq-target:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.xq-target__dot {
+  width: 30%;
+  height: 30%;
+  border-radius: 9999px;
+  background: var(--xq-target);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--xq-target) 18%, transparent);
+  animation: xq-target-in 0.18s ease-out;
+}
+
+.xq-target--capture {
+  border: 3px solid color-mix(in srgb, var(--xq-capture) 88%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--xq-capture) 16%, transparent);
+}
+
+.xq-target--capture:hover {
+  border-color: var(--xq-capture);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--xq-capture) 20%, transparent);
+}
+
+@keyframes xq-target-in {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.xq-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.xq-thinking-dots > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: xq-dot 1s ease-in-out infinite;
+}
+
+.xq-thinking-dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.xq-thinking-dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes xq-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xq-piece,
+  .xq-target,
+  .xq-piece--moved,
+  .xq-piece--check,
+  .xq-target__dot,
+  .xq-thinking-dots > span {
+    animation: none;
+    transition: none;
+  }
+}

@@ -16,6 +16,7 @@ import { SectionCard, Spinner } from '../../../shared/ui/Page';
 const PRESETS = [
   { keyName: 'translation', label: '翻译', description: '翻译页面使用的 Dify 工作流' },
   { keyName: 'web_reader', label: '网页阅读', description: '网页阅读页面使用的 Dify 工作流' },
+  { keyName: 'deepseek', label: '中国象棋', description: '中国象棋人机对弈使用的大模型密钥' },
 ];
 
 function maskKey(key: string): string {
@@ -123,7 +124,7 @@ export function AiKeysSection() {
     <div className="space-y-3">
       <SectionCard
         title="AI 服务密钥"
-        description="翻译与网页阅读使用 Dify 工作流，密钥只提交到你的服务端。"
+        description="翻译、网页阅读与中国象棋的密钥只提交到你的服务端。"
       >
         {loading ? (
           <Spinner />
@@ -174,7 +175,7 @@ export function AiKeysSection() {
 
       <SectionCard
         title={editingId ? '编辑密钥' : '添加密钥'}
-        description="服务标识需要与工具约定一致：translation / web_reader。"
+        description="服务标识需要与工具约定一致：translation / web_reader / deepseek。"
       >
         <div className="mb-3 flex flex-wrap gap-1.5">
           {PRESETS.map((preset) => (

@@ -1,6 +1,6 @@
 # xTool
 
-xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、知识库、智能体编排与一组常用小工具。
+xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、知识库、智能体编排、中国象棋与一组常用小工具。
 
 项目已移除 Electron 桌面端，不再依赖 IPC、剪贴板历史、截图历史与全局快捷键；浏览器访问即可使用，所有页面均为 React。
 
@@ -23,7 +23,7 @@ xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、
 │  ├─ web/                 # React Web 应用
 │  │  └─ src/
 │  │     ├─ app/           # 路由、守卫、主题副作用
-│  │     ├─ features/      # 按领域拆分的页面（记账、待办、工具、聊天、设置）
+│  │     ├─ features/      # 按领域拆分的页面（记账、待办、工具、游戏、聊天、设置）
 │  │     └─ shared/        # 设计令牌、UI 组件、hooks、HTTP、store
 │  ├─ server/              # Express 业务服务
 │  └─ mcp/                 # MCP Streamable HTTP 服务
@@ -178,7 +178,15 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 | `/ai/code`                                                                                   | 代码助手                             |
 | `/tools`                                                                                     | 工具索引                             |
 | `/tools/json` `/tools/diff` `/tools/translate` `/tools/reader` `/tools/video` `/tools/stock` | 具体工具                             |
+| `/games/xiangqi`                                                                             | 中国象棋（双人对弈 / 人机对弈）      |
 | `/settings`                                                                                  | 个人信息、外观、AI 服务密钥、MCP Key |
+
+## 中国象棋
+
+- 规则引擎覆盖马腿、象眼、炮架、九宫、过河兵、双王照面、将死与困毙，非法走法不会出现在可落点里。
+- 选中棋子后棋盘标注所有合法落点，吃子位置用红圈、空位用圆点；支持悔棋、棋谱与对局结束提示。
+- 人机对弈的低 / 中 / 高难度对应不同搜索深度，引擎在 Web Worker 里计算，不阻塞界面。
+- 配置 DeepSeek 密钥后，由大模型从引擎候选着法中选择一手；服务端已有 `ANTHROPIC_API_KEY` 时也可直接用 Claude 应战。未配置或调用失败时自动回退到本地引擎。
 
 ## 工程化命令
 

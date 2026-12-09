@@ -1,6 +1,6 @@
 # xTool 业务 API
 
-Express + MySQL，提供认证、记账、待办、MCP Key、AI 服务密钥、视频转 GIF 与股票行情代理。聊天室由独立的 Python 服务提供。
+Express + MySQL，提供认证、记账、待办、MCP Key、AI 服务密钥、视频转 GIF、股票行情代理与中国象棋人机对弈选点。聊天室由独立的 Python 服务提供。
 
 ## 能力
 
@@ -13,6 +13,7 @@ Express + MySQL，提供认证、记账、待办、MCP Key、AI 服务密钥、�
 - 视频转 GIF（服务端 ffmpeg）
 - 股票行情代理（授权码只在服务端）
 - Claude 代码助手代理
+- 中国象棋人机对弈：大模型从候选着法中选一手（DeepSeek 密钥优先，未配置时复用 ANTHROPIC_API_KEY；都未配置则前端回退本地引擎）
 
 ## 环境变量
 
@@ -39,6 +40,12 @@ MAIRUI_LICENSE=
 
 # Claude 代码助手（可选）
 ANTHROPIC_API_KEY=
+
+# DeepSeek 大模型（可选，中国象棋人机对弈；也可在页面「设置 - AI 服务密钥」配置）
+# 未配置 DeepSeek 时会自动复用上面的 ANTHROPIC_API_KEY
+DEEPSEEK_API_KEY=
+# DEEPSEEK_BASE_URL=https://api.deepseek.com
+# DEEPSEEK_MODEL=deepseek-chat
 ```
 
 数据库表在服务启动时自动创建；记账默认用途「装修」会在首次启动时写入。
@@ -102,6 +109,8 @@ pnpm --filter @xtool/server typecheck
 - `/api/video-to-gif/convert`：视频转 GIF
 - `/api/stock/list|dividends/:code|prices/:code`：股票行情代理
 - `/api/claude-code/messages`：Claude 流式代理
+- `/api/chess/status`：查询中国象棋大模型是否就绪（`provider` 为 DeepSeek / Claude）
+- `/api/chess/move`：从候选着法中选一手（密钥优先取用户配置，其次 `DEEPSEEK_API_KEY`，最后 `ANTHROPIC_API_KEY`）
 
 ## 说明
 

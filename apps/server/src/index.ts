@@ -14,6 +14,7 @@ import videoToGifRoutes from './routes/videoToGif.js';
 import mcpKeyRoutes from './routes/mcpKey.js';
 import claudeCodeRoutes from './routes/claudeCode.js';
 import stockRoutes from './routes/stock.js';
+import xiangqiRoutes from './routes/xiangqi.js';
 
 dotenv.config();
 
@@ -41,6 +42,7 @@ app.use('/api/video-to-gif', videoToGifRoutes);
 app.use('/api/mcpkey', mcpKeyRoutes);
 app.use('/api/claude-code', claudeCodeRoutes);
 app.use('/api/stock', stockRoutes);
+app.use('/api/chess', xiangqiRoutes);
 
 // 错误处理
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
