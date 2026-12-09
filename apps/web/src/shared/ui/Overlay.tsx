@@ -80,6 +80,57 @@ export function Modal({
   );
 }
 
+/** 右侧抽屉：桌面与移动端都从右边滑出，放次要信息与配置，不打断主内容 */
+export function Drawer({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  className,
+}: OverlayProps) {
+  useOverlayBehavior(open, onClose);
+  if (!open) return null;
+
+  return createPortal(
+    <div
+      className="animate-scrim-in fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title ?? '面板'}
+    >
+      <div
+        className={cn(
+          'animate-drawer-in flex h-full w-full max-w-[400px] flex-col bg-surface shadow-pop',
+          className,
+        )}
+      >
+        <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div>
+            {title && <h2 className="text-base font-semibold text-fg">{title}</h2>}
+            {description && <p className="mt-1 text-xs text-subtle">{description}</p>}
+          </div>
+          <button
+            type="button"
+            className="btn-ghost -mr-2 h-8 w-8 p-0"
+            onClick={onClose}
+            aria-label="关闭"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+        <div className="scrollbar-thin flex-1 overflow-y-auto px-5 pb-8 pt-4">{children}</div>
+        {footer && <footer className="safe-bottom border-t border-line px-5 py-3">{footer}</footer>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /** 移动端底部抽屉 */
 export function BottomSheet({ open, onClose, title, description, children, footer }: OverlayProps) {
   useOverlayBehavior(open, onClose);
