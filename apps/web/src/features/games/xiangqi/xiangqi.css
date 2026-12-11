@@ -85,6 +85,48 @@
   letter-spacing: 0;
 }
 
+/* 战果：吃掉的棋子摆在吃子一方的名牌旁 */
+.xq-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.xq-tray--column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.xq-captured {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #a3753f;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 27%,
+    #fffdf5 0%,
+    #f9ebca 42%,
+    #e8ce9d 76%,
+    #d6b077 100%
+  );
+  box-shadow:
+    0 2px 4px rgb(74 42 8 / 0.25),
+    inset 0 1px 1px rgb(255 255 255 / 0.9);
+  color: #a51c1c;
+  font-family: 'KaiTi', 'STKaiti', 'Kaiti SC', 'Songti SC', serif;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.xq-captured--black {
+  color: #1c2733;
+}
+
 .xq-piece {
   position: absolute;
   z-index: 4;

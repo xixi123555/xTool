@@ -18,6 +18,8 @@ interface BoardViewProps {
   frameStyle: CSSProperties;
   /** 棋盘本体的宽度（未旋转时）；不传则撑满外框宽度 */
   boardWidth?: number;
+  /** 外框的附加类名；普通页面靠 mx-auto 居中，全屏由外层弹性布局负责 */
+  className?: string;
   /** 棋盘整体顺时针转 90°，楚河汉界变成竖向 */
   rotated?: boolean;
 }
@@ -28,11 +30,12 @@ export function BoardView({
   frameStyle,
   boardWidth,
   rotated = false,
+  className = 'mx-auto',
 }: BoardViewProps) {
   const { snapshot, selected, targets, mode, humanSide } = game;
 
   return (
-    <div className="relative mx-auto" style={frameStyle}>
+    <div className={cn('relative', className)} style={frameStyle}>
       {/* 棋盘本体居中摆放：旋转时按未旋转的宽度定尺寸，转 90° 后正好铺满外框 */}
       <div
         className="absolute left-1/2 top-1/2"

@@ -1,15 +1,18 @@
 /**
  * 中国象棋页面：整页只放一块棋盘，对局状态、设置与棋谱收进右侧抽屉。
+ * 双方的名牌和战果分列棋盘上下，棋盘下方是行棋提示与悔棋。
  * 点「全屏」后铺满视口，棋盘长边顺着页面较长的一边。
  */
-import { Maximize2, Settings2 } from 'lucide-react';
+import { Maximize2, Settings2, Undo2 } from 'lucide-react';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
 import { confirm } from '../../../shared/store/feedback';
 import { Drawer } from '../../../shared/ui/Overlay';
 import { Page, PageHeader } from '../../../shared/ui/Page';
+import { capturedBy } from './captured';
 import { BoardView } from './components/BoardView';
+import { CapturedTray } from './components/CapturedTray';
 import { FullscreenStage } from './components/FullscreenStage';
 import { PlayerTag } from './components/PlayerTag';
 import { ThinkingDots } from './components/ThinkingDots';
@@ -20,12 +23,14 @@ import { useFullscreen } from './useFullscreen';
 import { useXiangqiGame } from './useXiangqiGame';
 import './xiangqi.css';
 
-/** 普通页面下棋盘外框：随卡片宽度收缩，同时不超过一屏高度的 62% */
+/** 普通页面下棋盘外框：随卡片宽度收缩，同时给上下两条名牌与战果留出位置 */
 const PAGE_FRAME: CSSProperties = {
   width: '100%',
-  maxWidth: 'min(600px, 62vh)',
+  maxWidth: 'min(600px, calc(62vh - 56px))',
   aspectRatio: '9 / 10',
 };
+/** 普通页面的战果棋子直径 */
+const TRAY_PIECE = 28;
 
 export function XiangqiPage() {
   const game = useXiangqiGame();
@@ -36,6 +41,7 @@ export function XiangqiPage() {
 
   const names = playerNames(mode, humanSide, aiStatus);
   const playing = snapshot.status === 'playing';
+  const captured = { red: capturedBy(moves, 'red'), black: capturedBy(moves, 'black') };
   const lastRecord = moves.at(-1);
   const hint = selected
     ? targets.length > 0
@@ -96,32 +102,54 @@ export function XiangqiPage() {
             />
 
             <section className="card p-3 sm:p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <PlayerTag
-                  side="red"
-                  name={names.red}
-                  active={playing && snapshot.turn === 'red'}
-                  checked={snapshot.checkSide === 'red'}
-                />
+              {/* 黑方在上：名牌后面是黑方已经吃掉的棋子 */}
+              <div className="mb-3 flex min-w-0 items-center gap-2">
                 <PlayerTag
                   side="black"
                   name={names.black}
                   active={playing && snapshot.turn === 'black'}
                   checked={snapshot.checkSide === 'black'}
                 />
+                <CapturedTray owner="black" pieces={captured.black} pieceSize={TRAY_PIECE} />
               </div>
 
               <BoardView game={game} onRestart={handleRestart} frameStyle={PAGE_FRAME} />
 
-              <div className="mt-3 flex min-h-5 flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-subtle">
-                <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5">
-                  {thinking && <ThinkingDots />}
-                  {turnText(snapshot, mode, humanSide, thinking)}
-                </span>
-                <span className="text-line" aria-hidden="true">
-                  ·
-                </span>
-                <span>{hint}</span>
+              {/* 红方在下：名牌后面是红方已经吃掉的棋子 */}
+              <div className="mt-3 flex min-w-0 items-center gap-2">
+                <PlayerTag
+                  side="red"
+                  name={names.red}
+                  active={playing && snapshot.turn === 'red'}
+                  checked={snapshot.checkSide === 'red'}
+                />
+                <CapturedTray owner="red" pieces={captured.red} pieceSize={TRAY_PIECE} />
+              </div>
+
+              <div className="mt-3 flex items-center gap-3">
+                <p className="flex min-h-5 min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-subtle">
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    {thinking && <ThinkingDots />}
+                    {turnText(snapshot, mode, humanSide, thinking)}
+                  </span>
+                  <span className="text-line" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{hint}</span>
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary h-8 flex-shrink-0 px-3 text-xs"
+                  onClick={game.undo}
+                  disabled={!game.canUndo}
+                >
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  悔棋
+                </button>
               </div>
             </section>
           </div>

@@ -1,7 +1,8 @@
 /**
  * 棋盘视图：SVG 画线，棋子与可落子提示用绝对定位按钮叠在上面。
  * 选中棋子后由父组件传入 targets，空位画圆点、可吃子画红圈。
- * 棋盘整体旋转（横向全屏）时，棋子文字与楚河汉界会反向转回来，保持正立。
+ * 棋子文字朝向各自的对弈者：红方正向，黑方转 180°，两方都面朝楚河汉界。
+ * 棋盘整体旋转（横向全屏）时棋子跟着转，楚河汉界文字反向转回来保持正立。
  */
 import type { CSSProperties } from 'react';
 
@@ -281,7 +282,9 @@ export function XiangqiBoard({
               disabled={!interactive}
               aria-label={`${SIDE_LABELS[piece.side]}${label}，第 ${x + 1} 列第 ${y + 1} 行${active ? '，已选中' : ''}${checked ? '，被将军' : ''}`}
             >
-              <span style={rotated ? { transform: 'rotate(-90deg)' } : undefined}>{label}</span>
+              <span style={piece.side === 'black' ? { transform: 'rotate(180deg)' } : undefined}>
+                {label}
+              </span>
             </button>
           );
         }),

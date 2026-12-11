@@ -2,16 +2,18 @@
  * 全屏对局：铺满视口（盖住左侧菜单），棋盘长边顺着页面较长的一边。
  *
  * 页面宽大于高时棋盘整体旋转 90°，楚河汉界变成竖向；否则保持常规朝向。
- * 纵向时上下放双方名牌，横向时名牌收进顶部操作条，把高度全留给棋盘。
+ * 纵向时上下放双方的名牌与战果；横向时名牌收进顶部操作条，战果竖着排在棋盘两侧。
  */
-import { Minimize2, Settings2 } from 'lucide-react';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { Minimize2, Settings2, Undo2 } from 'lucide-react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useElementSize } from '../../../../shared/hooks/useElementSize';
 import { cn } from '../../../../shared/lib/cn';
+import { capturedBy } from '../captured';
 import { playerNames, turnText } from '../status';
 import type { XiangqiGame } from '../useXiangqiGame';
 import { BoardView } from './BoardView';
+import { CapturedTray } from './CapturedTray';
 import { PlayerTag } from './PlayerTag';
 import { ThinkingDots } from './ThinkingDots';
 
@@ -24,6 +26,15 @@ interface FullscreenStageProps {
 
 /** 棋盘宽高比：9 列 × 10 行 */
 const BOARD_ASPECT = 9 / 10;
+/** 棋盘棋子直径占棋盘宽度的比例，与 CSS 里 .xq-piece 一致 */
+const PIECE_RATIO = 0.096;
+/** 战果棋子取棋盘棋子的 0.7 倍 */
+const TRAY_RATIO = 0.7;
+const TRAY_GAP = 3;
+/** 竖排战果两列，每列最多 8 枚（一方最多吃 15 子） */
+const TRAY_ROWS = 8;
+/** 棋盘与两侧战果的间距，和容器的 gap-3 一致 */
+const SIDE_GAP = 12;
 
 function useViewportSize() {
   const [size, setSize] = useState(() => ({
@@ -38,26 +49,71 @@ function useViewportSize() {
   return size;
 }
 
+/** 战果棋子直径：跟着棋盘棋子走，并保证竖排 8 枚能排进棋盘高度 */
+function trayPieceSize(boardWidth: number): number {
+  const byBoard = Math.round(boardWidth * PIECE_RATIO * TRAY_RATIO);
+  const byHeight = Math.floor((boardWidth - 8) / TRAY_ROWS - TRAY_GAP);
+  return Math.max(12, Math.min(byBoard, byHeight));
+}
+
+function BarButton({
+  icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className="btn-secondary px-2.5 sm:px-4"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+    >
+      {icon}
+      <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
+}
+
 export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: FullscreenStageProps) {
-  const { snapshot, mode, humanSide, thinking, aiStatus } = game;
+  const { snapshot, moves, mode, humanSide, thinking, aiStatus } = game;
   const viewport = useViewportSize();
   const landscape = viewport.width > viewport.height;
   const [areaRef, area] = useElementSize<HTMLDivElement>();
   const names = playerNames(mode, humanSide, aiStatus);
   const playing = snapshot.status === 'playing';
+  const captured = { red: capturedBy(moves, 'red'), black: capturedBy(moves, 'black') };
 
   // 棋盘未旋转时宽高比是 9:10；旋转后长边（10 行）落在页面较长的一边上
   let frame: CSSProperties | null = null;
   let boardWidth = 0;
   if (area) {
     if (landscape) {
-      boardWidth = Math.floor(Math.min(area.height, area.width * BOARD_ASPECT));
+      // 两侧各留一条战果区（两枚棋子宽），棋盘宽度按比例让出这部分空间
+      const trayWidth = 2 * TRAY_RATIO * PIECE_RATIO;
+      boardWidth = Math.max(
+        160,
+        Math.floor(
+          Math.min(
+            area.height,
+            (area.width - 2 * SIDE_GAP - 6) / (1 / BOARD_ASPECT + 2 * trayWidth),
+          ),
+        ),
+      );
       frame = { width: Math.floor(boardWidth / BOARD_ASPECT), height: boardWidth };
     } else {
       boardWidth = Math.floor(Math.min(area.width, area.height * BOARD_ASPECT));
       frame = { width: boardWidth, height: Math.floor(boardWidth / BOARD_ASPECT) };
     }
   }
+  const frameHeight = frame ? Number(frame.height) : 0;
+  const trayPiece = trayPieceSize(boardWidth);
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-canvas">
@@ -86,19 +142,22 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
           {thinking && <ThinkingDots />}
           {turnText(snapshot, mode, humanSide, thinking)}
         </p>
-        <button type="button" className="btn-secondary" onClick={onExit}>
-          <Minimize2 className="h-4 w-4" aria-hidden="true" />
-          退出全屏
-        </button>
-        <button
-          type="button"
-          className="btn-secondary"
+        <BarButton
+          icon={<Undo2 className="h-4 w-4" aria-hidden="true" />}
+          label="悔棋"
+          onClick={game.undo}
+          disabled={!game.canUndo}
+        />
+        <BarButton
+          icon={<Minimize2 className="h-4 w-4" aria-hidden="true" />}
+          label="退出全屏"
+          onClick={onExit}
+        />
+        <BarButton
+          icon={<Settings2 className="h-4 w-4" aria-hidden="true" />}
+          label="对局设置"
           onClick={onOpenPanel}
-          aria-haspopup="dialog"
-        >
-          <Settings2 className="h-4 w-4" aria-hidden="true" />
-          对局设置
-        </button>
+        />
       </div>
 
       <div
@@ -108,18 +167,30 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
         )}
       >
         {!landscape && (
-          <PlayerTag
-            side="black"
-            name={names.black}
-            active={playing && snapshot.turn === 'black'}
-            checked={snapshot.checkSide === 'black'}
-          />
+          <div className="flex min-w-0 items-center gap-2">
+            <PlayerTag
+              side="black"
+              name={names.black}
+              active={playing && snapshot.turn === 'black'}
+              checked={snapshot.checkSide === 'black'}
+            />
+            <CapturedTray owner="black" pieces={captured.black} pieceSize={trayPiece} />
+          </div>
         )}
         {/* self-stretch：纵向排布时撑满宽度，否则可用宽度会跟着棋盘内容走，量不出真实空间 */}
         <div
           ref={areaRef}
-          className="flex min-h-0 min-w-0 flex-1 self-stretch items-center justify-center"
+          className="flex min-h-0 min-w-0 flex-1 self-stretch items-center justify-center gap-3"
         >
+          {landscape && frame && (
+            <CapturedTray
+              owner="red"
+              pieces={captured.red}
+              pieceSize={trayPiece}
+              rotated
+              columnHeight={frameHeight}
+            />
+          )}
           {frame && (
             <BoardView
               game={game}
@@ -127,16 +198,29 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
               frameStyle={frame}
               boardWidth={boardWidth}
               rotated={landscape}
+              className="flex-none"
+            />
+          )}
+          {landscape && frame && (
+            <CapturedTray
+              owner="black"
+              pieces={captured.black}
+              pieceSize={trayPiece}
+              rotated
+              columnHeight={frameHeight}
             />
           )}
         </div>
         {!landscape && (
-          <PlayerTag
-            side="red"
-            name={names.red}
-            active={playing && snapshot.turn === 'red'}
-            checked={snapshot.checkSide === 'red'}
-          />
+          <div className="flex min-w-0 items-center gap-2">
+            <PlayerTag
+              side="red"
+              name={names.red}
+              active={playing && snapshot.turn === 'red'}
+              checked={snapshot.checkSide === 'red'}
+            />
+            <CapturedTray owner="red" pieces={captured.red} pieceSize={trayPiece} />
+          </div>
         )}
       </div>
     </div>

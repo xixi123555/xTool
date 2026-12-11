@@ -349,8 +349,43 @@ let context: AudioContext | null = null;
 let moveBus: GainNode | null = null;
 let ambienceBus: GainNode | null = null;
 let gestureSeen = false;
+let speechPrimed = false;
 let ambienceWanted = false;
 let ambienceGraph: AmbienceGraph | null = null;
+
+/** 优先大陆普通话，其次任意中文音色（繁体、粤语也能读「将军」） */
+function pickChineseVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
+  const voices = synth.getVoices();
+  return (
+    voices.find((voice) => /^zh[-_]cn/i.test(voice.lang)) ??
+    voices.find((voice) => /^zh/i.test(voice.lang)) ??
+    null
+  );
+}
+
+/**
+ * 将军语音：借用浏览器的语音合成。
+ * 没有中文音色时不出声，避免用别的语种硬读；切到后台时也不播报。
+ */
+export function speakCheck(): void {
+  if (!gestureSeen || document.hidden || !('speechSynthesis' in window)) return;
+  const synth = window.speechSynthesis;
+  const voice = pickChineseVoice(synth);
+  if (!voice) return;
+  try {
+    if (synth.speaking || synth.pending) synth.cancel();
+    const utterance = new SpeechSynthesisUtterance('将军');
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    // 语速略慢、音调略高，把两个字拉长一点
+    utterance.rate = 0.85;
+    utterance.pitch = 1.1;
+    utterance.volume = 0.9;
+    synth.speak(utterance);
+  } catch {
+    // 语音只是提示，合成器出错时静默跳过，不能因此打断对局
+  }
+}
 
 function ensureContext(): AudioContext | null {
   if (context) return context;
@@ -393,6 +428,17 @@ export function setAmbience(on: boolean): void {
 if (typeof window !== 'undefined') {
   const onGesture = () => {
     gestureSeen = true;
+    // 移动端要求第一次发声必须发生在用户操作里：先空读一句解锁，之后才能在非操作时机播报
+    if (!speechPrimed && 'speechSynthesis' in window) {
+      speechPrimed = true;
+      try {
+        const primer = new SpeechSynthesisUtterance('');
+        primer.volume = 0;
+        window.speechSynthesis.speak(primer);
+      } catch {
+        // 解锁失败就按「不能播报」处理，后续语音会被浏览器拦掉，不影响对局
+      }
+    }
     const ctx = ensureContext();
     if (!ctx) return;
     if (ctx.state === 'running') syncAmbience();

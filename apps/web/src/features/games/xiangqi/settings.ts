@@ -13,6 +13,8 @@ export interface GameSettings {
   moveSound: boolean;
   /** 对局背景音效，默认关闭 */
   ambience: boolean;
+  /** 将军语音提示，默认开启 */
+  checkVoice: boolean;
 }
 
 export const SETTINGS_KEY = 'xtool_xiangqi_settings';
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   humanSide: 'red',
   moveSound: true,
   ambience: false,
+  checkVoice: true,
 };
 
 /** localStorage 的最小能力面，测试用内存对象顶替 */
@@ -55,6 +58,8 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
       moveSound:
         typeof parsed.moveSound === 'boolean' ? parsed.moveSound : DEFAULT_SETTINGS.moveSound,
       ambience: typeof parsed.ambience === 'boolean' ? parsed.ambience : DEFAULT_SETTINGS.ambience,
+      checkVoice:
+        typeof parsed.checkVoice === 'boolean' ? parsed.checkVoice : DEFAULT_SETTINGS.checkVoice,
     };
   } catch {
     // 存档损坏时不阻断对局，直接用默认值

@@ -14,7 +14,7 @@ import { buildSnapshot, replayBoard } from './gameState';
 import { moveNotation } from './notation';
 import { isLegalMove, legalMovesFrom } from './rules';
 import { readSettings, saveSettings } from './settings';
-import { playMoveSound, setAmbience as applyAmbience } from './sound';
+import { playMoveSound, setAmbience as applyAmbience, speakCheck } from './sound';
 import type { Difficulty, GameMode, Move, MoveRecord, Position, Side } from './types';
 
 export interface XiangqiGame {
@@ -27,6 +27,7 @@ export interface XiangqiGame {
   humanSide: Side;
   moveSound: boolean;
   ambience: boolean;
+  checkVoice: boolean;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -40,6 +41,7 @@ export interface XiangqiGame {
   changeHumanSide: (side: Side) => Promise<void>;
   changeMoveSound: (on: boolean) => void;
   changeAmbience: (on: boolean) => void;
+  changeCheckVoice: (on: boolean) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -51,6 +53,7 @@ export function useXiangqiGame(): XiangqiGame {
   const [humanSide, setHumanSide] = useState<Side>(initial.humanSide);
   const [moveSound, setMoveSound] = useState(initial.moveSound);
   const [ambience, setAmbience] = useState(initial.ambience);
+  const [checkVoice, setCheckVoice] = useState(initial.checkVoice);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -67,8 +70,8 @@ export function useXiangqiGame(): XiangqiGame {
   const canUndo = moves.length > 0 && (mode === 'pvp' || moves.some((m) => m.source === 'human'));
 
   useEffect(() => {
-    saveSettings({ mode, difficulty, humanSide, moveSound, ambience });
-  }, [mode, difficulty, humanSide, moveSound, ambience]);
+    saveSettings({ mode, difficulty, humanSide, moveSound, ambience, checkVoice });
+  }, [mode, difficulty, humanSide, moveSound, ambience, checkVoice]);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,15 +205,24 @@ export function useXiangqiGame(): XiangqiGame {
     setAmbience(on);
   }, []);
 
+  const changeCheckVoice = useCallback((on: boolean) => {
+    setCheckVoice(on);
+    // 打开时播报一次试听
+    if (on) speakCheck();
+  }, []);
+
   // 只有新增一手时响，悔棋与重开不响
   const soundedCount = useRef(0);
   useEffect(() => {
-    const latest = moves.at(-1);
-    if (moveSound && latest && moves.length > soundedCount.current) {
-      playMoveSound(latest.captured ? 'capture' : 'move');
+    if (moves.length <= soundedCount.current) {
+      soundedCount.current = moves.length;
+      return;
     }
     soundedCount.current = moves.length;
-  }, [moveSound, moves]);
+    const latest = moves.at(-1);
+    if (moveSound && latest) playMoveSound(latest.captured ? 'capture' : 'move');
+    if (checkVoice && snapshot.checkSide) speakCheck();
+  }, [checkVoice, moveSound, moves, snapshot.checkSide]);
 
   useEffect(() => {
     applyAmbience(ambience);
@@ -317,6 +329,7 @@ export function useXiangqiGame(): XiangqiGame {
     humanSide,
     moveSound,
     ambience,
+    checkVoice,
     thinking,
     aiStatus,
     aiNotice,
@@ -330,5 +343,6 @@ export function useXiangqiGame(): XiangqiGame {
     changeHumanSide,
     changeMoveSound,
     changeAmbience,
+    changeCheckVoice,
   };
 }
