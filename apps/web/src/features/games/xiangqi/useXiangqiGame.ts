@@ -14,7 +14,7 @@ import { buildSnapshot, replayBoard } from './gameState';
 import { moveNotation } from './notation';
 import { isLegalMove, legalMovesFrom } from './rules';
 import { readSettings, saveSettings } from './settings';
-import { playMoveSound, setAmbience as applyAmbience, speakCheck } from './sound';
+import { playMoveSound, setAmbience as applyAmbience, speakCapture, speakCheck } from './sound';
 import type { Difficulty, GameMode, Move, MoveRecord, Position, Side } from './types';
 
 export interface XiangqiGame {
@@ -27,7 +27,7 @@ export interface XiangqiGame {
   humanSide: Side;
   moveSound: boolean;
   ambience: boolean;
-  checkVoice: boolean;
+  voiceCue: boolean;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -41,7 +41,7 @@ export interface XiangqiGame {
   changeHumanSide: (side: Side) => Promise<void>;
   changeMoveSound: (on: boolean) => void;
   changeAmbience: (on: boolean) => void;
-  changeCheckVoice: (on: boolean) => void;
+  changeVoiceCue: (on: boolean) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -53,7 +53,7 @@ export function useXiangqiGame(): XiangqiGame {
   const [humanSide, setHumanSide] = useState<Side>(initial.humanSide);
   const [moveSound, setMoveSound] = useState(initial.moveSound);
   const [ambience, setAmbience] = useState(initial.ambience);
-  const [checkVoice, setCheckVoice] = useState(initial.checkVoice);
+  const [voiceCue, setVoiceCue] = useState(initial.voiceCue);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -70,8 +70,8 @@ export function useXiangqiGame(): XiangqiGame {
   const canUndo = moves.length > 0 && (mode === 'pvp' || moves.some((m) => m.source === 'human'));
 
   useEffect(() => {
-    saveSettings({ mode, difficulty, humanSide, moveSound, ambience, checkVoice });
-  }, [mode, difficulty, humanSide, moveSound, ambience, checkVoice]);
+    saveSettings({ mode, difficulty, humanSide, moveSound, ambience, voiceCue });
+  }, [mode, difficulty, humanSide, moveSound, ambience, voiceCue]);
 
   useEffect(() => {
     let cancelled = false;
@@ -205,8 +205,8 @@ export function useXiangqiGame(): XiangqiGame {
     setAmbience(on);
   }, []);
 
-  const changeCheckVoice = useCallback((on: boolean) => {
-    setCheckVoice(on);
+  const changeVoiceCue = useCallback((on: boolean) => {
+    setVoiceCue(on);
     // 打开时播报一次试听
     if (on) speakCheck();
   }, []);
@@ -221,8 +221,12 @@ export function useXiangqiGame(): XiangqiGame {
     soundedCount.current = moves.length;
     const latest = moves.at(-1);
     if (moveSound && latest) playMoveSound(latest.captured ? 'capture' : 'move');
-    if (checkVoice && snapshot.checkSide) speakCheck();
-  }, [checkVoice, moveSound, moves, snapshot.checkSide]);
+    // 将军优先于吃子：一次只播一句，避免两句叠在一起
+    if (voiceCue && latest) {
+      if (snapshot.checkSide) speakCheck();
+      else if (latest.captured) speakCapture();
+    }
+  }, [moveSound, moves, snapshot.checkSide, voiceCue]);
 
   useEffect(() => {
     applyAmbience(ambience);
@@ -329,7 +333,7 @@ export function useXiangqiGame(): XiangqiGame {
     humanSide,
     moveSound,
     ambience,
-    checkVoice,
+    voiceCue,
     thinking,
     aiStatus,
     aiNotice,
@@ -343,6 +347,6 @@ export function useXiangqiGame(): XiangqiGame {
     changeHumanSide,
     changeMoveSound,
     changeAmbience,
-    changeCheckVoice,
+    changeVoiceCue,
   };
 }

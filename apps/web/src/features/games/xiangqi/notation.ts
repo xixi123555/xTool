@@ -1,8 +1,8 @@
 /**
- * 中文棋谱记法：如「炮二平五」「马八进七」。
+ * 中文棋谱记法：如「炮二平五」「馬八進七」。
  *
- * 同一列有多个同种棋子时用「前/后」等前缀区分；马、相、仕的进退数字是目标纵线，
- * 车、炮、兵、帅的进退数字是移动的格数。
+ * 同一列有多个同种棋子时用「前/後」等前缀区分；馬、相、仕的進退数字是目标纵线，
+ * 車、炮、兵、帥的進退数字是移动的格数。
  */
 import { fileNumber, pieceAt, PIECE_LABELS } from './board';
 import type { Board, Move, Position } from './types';
@@ -20,10 +20,10 @@ function numeral(side: 'red' | 'black', value: number): string {
 
 /** 同列同名棋子的相对位置前缀 */
 function positionPrefix(index: number, total: number): string {
-  if (total === 2) return index === 0 ? '前' : '后';
-  if (total === 3) return (['前', '中', '后'] as const)[index] ?? chineseNumeral(index + 1);
+  if (total === 2) return index === 0 ? '前' : '後';
+  if (total === 3) return (['前', '中', '後'] as const)[index] ?? chineseNumeral(index + 1);
   if (index === 0) return '前';
-  if (index === total - 1) return '后';
+  if (index === total - 1) return '後';
   return chineseNumeral(index + 1);
 }
 
@@ -55,7 +55,7 @@ export function moveNotation(board: Board, move: Move): string {
   }
 
   const forward = side === 'red' ? move.to.y < move.from.y : move.to.y > move.from.y;
-  const direction = forward ? '进' : '退';
+  const direction = forward ? '進' : '退';
   // 斜行棋子报目标纵线，直行棋子报步数
   if (kind === 'horse' || kind === 'elephant' || kind === 'advisor') {
     return `${origin}${direction}${numeral(side, fileNumber(side, move.to.x))}`;

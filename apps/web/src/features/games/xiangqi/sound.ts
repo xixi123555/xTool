@@ -363,28 +363,43 @@ function pickChineseVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
   );
 }
 
+interface CueOptions {
+  rate?: number;
+  pitch?: number;
+  volume?: number;
+}
+
 /**
- * 将军语音：借用浏览器的语音合成。
+ * 语音提示：借用浏览器的语音合成，一次只播一句。
  * 没有中文音色时不出声，避免用别的语种硬读；切到后台时也不播报。
  */
-export function speakCheck(): void {
+function speak(text: string, options: CueOptions = {}): void {
   if (!gestureSeen || document.hidden || !('speechSynthesis' in window)) return;
   const synth = window.speechSynthesis;
   const voice = pickChineseVoice(synth);
   if (!voice) return;
   try {
     if (synth.speaking || synth.pending) synth.cancel();
-    const utterance = new SpeechSynthesisUtterance('将军');
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
-    // 语速略慢、音调略高，把两个字拉长一点
-    utterance.rate = 0.85;
-    utterance.pitch = 1.1;
-    utterance.volume = 0.9;
+    utterance.rate = options.rate ?? 0.9;
+    utterance.pitch = options.pitch ?? 1.1;
+    utterance.volume = options.volume ?? 0.9;
     synth.speak(utterance);
   } catch {
     // 语音只是提示，合成器出错时静默跳过，不能因此打断对局
   }
+}
+
+/** 将军：语速略慢、音调略高，把两个字拉长一点 */
+export function speakCheck(): void {
+  speak('将军', { rate: 0.85, pitch: 1.1, volume: 0.9 });
+}
+
+/** 吃子：短促的一声「吃」 */
+export function speakCapture(): void {
+  speak('吃', { rate: 0.9, pitch: 1.15, volume: 0.85 });
 }
 
 function ensureContext(): AudioContext | null {

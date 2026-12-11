@@ -30,7 +30,7 @@ export function PlayerTag({ side, name, active, checked }: PlayerTagProps) {
         )}
         aria-hidden="true"
       >
-        {side === 'red' ? '帅' : '将'}
+        {side === 'red' ? '帥' : '將'}
       </span>
       <span className="max-w-28 truncate text-xs font-medium">{name}</span>
       {checked && <span className="text-[10px] font-semibold text-danger">将军</span>}

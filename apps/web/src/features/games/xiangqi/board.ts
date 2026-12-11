@@ -31,23 +31,23 @@ const BACK_RANK: PieceKind[] = [
 const CANNON_FILES = [1, 7];
 const PAWN_FILES = [0, 2, 4, 6, 8];
 
-/** 棋子中文名：红方用「帅相仕」，黑方用「将士象」 */
+/** 棋子中文名：统一用繁体字，红方用「帥仕相」，黑方用「將士象」 */
 export const PIECE_LABELS: Record<Side, Record<PieceKind, string>> = {
   red: {
-    king: '帅',
+    king: '帥',
     advisor: '仕',
     elephant: '相',
-    horse: '马',
-    rook: '车',
+    horse: '馬',
+    rook: '車',
     cannon: '炮',
     pawn: '兵',
   },
   black: {
-    king: '将',
+    king: '將',
     advisor: '士',
     elephant: '象',
-    horse: '马',
-    rook: '车',
+    horse: '馬',
+    rook: '車',
     cannon: '炮',
     pawn: '卒',
   },

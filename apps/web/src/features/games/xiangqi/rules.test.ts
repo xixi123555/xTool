@@ -153,16 +153,16 @@ describe('中国象棋规则', () => {
 });
 
 describe('中文棋谱', () => {
-  it('炮二平五、马八进七', () => {
+  it('炮二平五、馬八進七', () => {
     const board = createInitialBoard();
     expect(moveNotation(board, { from: { x: 7, y: 7 }, to: { x: 4, y: 7 } })).toBe('炮二平五');
-    expect(moveNotation(board, { from: { x: 1, y: 9 }, to: { x: 2, y: 7 } })).toBe('马八进七');
+    expect(moveNotation(board, { from: { x: 1, y: 9 }, to: { x: 2, y: 7 } })).toBe('馬八進七');
   });
 
   it('黑方用阿拉伯数字编号', () => {
     const board = createInitialBoard();
     expect(moveNotation(board, { from: { x: 7, y: 2 }, to: { x: 2, y: 2 } })).toBe('炮8平3');
-    expect(moveNotation(board, { from: { x: 1, y: 0 }, to: { x: 2, y: 2 } })).toBe('马2进3');
+    expect(moveNotation(board, { from: { x: 1, y: 0 }, to: { x: 2, y: 2 } })).toBe('馬2進3');
   });
 
   it('同一列两枚同种棋子用前后区分', () => {
@@ -170,7 +170,7 @@ describe('中文棋谱', () => {
     place(board, 4, 6, 'red', 'pawn');
     place(board, 4, 4, 'red', 'pawn');
 
-    expect(moveNotation(board, { from: { x: 4, y: 4 }, to: { x: 4, y: 3 } })).toBe('前兵进一');
-    expect(moveNotation(board, { from: { x: 4, y: 6 }, to: { x: 4, y: 5 } })).toBe('后兵进一');
+    expect(moveNotation(board, { from: { x: 4, y: 4 }, to: { x: 4, y: 3 } })).toBe('前兵進一');
+    expect(moveNotation(board, { from: { x: 4, y: 6 }, to: { x: 4, y: 5 } })).toBe('後兵進一');
   });
 });

@@ -21,11 +21,11 @@ function memoryStore(initial?: string): SettingsStore & { value: string | null }
 }
 
 describe('对局设置', () => {
-  it('默认走子音效与将军语音开启、背景音效关闭', () => {
+  it('默认走子音效与语音提示开启、背景音效关闭', () => {
     const settings = readSettings(memoryStore());
     expect(settings.moveSound).toBe(true);
     expect(settings.ambience).toBe(false);
-    expect(settings.checkVoice).toBe(true);
+    expect(settings.voiceCue).toBe(true);
     expect(settings).toEqual(DEFAULT_SETTINGS);
   });
 
@@ -41,7 +41,12 @@ describe('对局设置', () => {
     expect(settings.humanSide).toBe('black');
     expect(settings.moveSound).toBe(true);
     expect(settings.ambience).toBe(false);
-    expect(settings.checkVoice).toBe(true);
+    expect(settings.voiceCue).toBe(true);
+  });
+
+  it('旧存档里的 checkVoice 改名后仍按原值读回', () => {
+    const store = memoryStore(JSON.stringify({ checkVoice: false }));
+    expect(readSettings(store).voiceCue).toBe(false);
   });
 
   it('保存后原样读回', () => {
@@ -51,7 +56,7 @@ describe('对局设置', () => {
       mode: 'pvp' as const,
       moveSound: false,
       ambience: true,
-      checkVoice: false,
+      voiceCue: false,
     };
     saveSettings(saved, store);
     expect(readSettings(store)).toEqual(saved);

@@ -31,6 +31,16 @@ const RIVER_LABELS = [
 const RIVER_Y = CHECK_MARGIN + 4.5 * CHECK_WIDTH;
 /** 棋子半径，与 CSS 里 .xq-piece 的 9.6% 宽度保持一致 */
 const PIECE_RADIUS = (BOARD_PX.width * 0.096) / 2;
+/** 一步棋的位移换算成棋子自身宽度的百分比，供飞子动画使用 */
+const FLY_UNIT = (CHECK_WIDTH / (BOARD_PX.width * 0.096)) * 100;
+
+/** 飞子动画的起点偏移：从落点倒推回起点 */
+function flyStyle(from: Position, to: Position): CSSProperties {
+  return {
+    '--xq-fly-x': `${(from.x - to.x) * FLY_UNIT}%`,
+    '--xq-fly-y': `${(from.y - to.y) * FLY_UNIT}%`,
+  } as CSSProperties;
+}
 
 function center(position: Position) {
   return { x: CHECK_MARGIN + position.x * CHECK_WIDTH, y: CHECK_MARGIN + position.y * CHECK_WIDTH };
@@ -266,6 +276,7 @@ export function XiangqiBoard({
           const label = PIECE_LABELS[piece.side][piece.kind];
           const active = selectedKey === key;
           const checked = checkSide === piece.side && piece.kind === 'king';
+          const moved = !active && lastToKey === key;
           return (
             <button
               key={`piece-${key}`}
@@ -275,9 +286,13 @@ export function XiangqiBoard({
                 piece.side === 'black' && 'xq-piece--black',
                 active && 'xq-piece--selected',
                 checked && 'xq-piece--check',
-                !active && lastToKey === key && 'xq-piece--moved',
+                moved && 'xq-piece--moved',
               )}
-              style={spotStyle(x, y)}
+              style={
+                moved && lastMove
+                  ? { ...spotStyle(x, y), ...flyStyle(lastMove.from, lastMove.to) }
+                  : spotStyle(x, y)
+              }
               onClick={() => onSquareClick({ x, y })}
               disabled={!interactive}
               aria-label={`${SIDE_LABELS[piece.side]}${label}，第 ${x + 1} 列第 ${y + 1} 行${active ? '，已选中' : ''}${checked ? '，被将军' : ''}`}

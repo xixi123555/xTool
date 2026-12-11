@@ -13,8 +13,8 @@ export interface GameSettings {
   moveSound: boolean;
   /** 对局背景音效，默认关闭 */
   ambience: boolean;
-  /** 将军语音提示，默认开启 */
-  checkVoice: boolean;
+  /** 语音提示（将军、吃子），默认开启 */
+  voiceCue: boolean;
 }
 
 export const SETTINGS_KEY = 'xtool_xiangqi_settings';
@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   humanSide: 'red',
   moveSound: true,
   ambience: false,
-  checkVoice: true,
+  voiceCue: true,
 };
 
 /** localStorage 的最小能力面，测试用内存对象顶替 */
@@ -48,7 +48,7 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
   try {
     const raw = store.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<GameSettings>;
+    const parsed = JSON.parse(raw) as Partial<GameSettings> & { checkVoice?: unknown };
     return {
       mode: parsed.mode === 'pvp' ? 'pvp' : 'ai',
       difficulty:
@@ -58,8 +58,13 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
       moveSound:
         typeof parsed.moveSound === 'boolean' ? parsed.moveSound : DEFAULT_SETTINGS.moveSound,
       ambience: typeof parsed.ambience === 'boolean' ? parsed.ambience : DEFAULT_SETTINGS.ambience,
-      checkVoice:
-        typeof parsed.checkVoice === 'boolean' ? parsed.checkVoice : DEFAULT_SETTINGS.checkVoice,
+      // 旧存档里这一项叫 checkVoice，改名后仍按原值读回
+      voiceCue:
+        typeof parsed.voiceCue === 'boolean'
+          ? parsed.voiceCue
+          : typeof parsed.checkVoice === 'boolean'
+            ? parsed.checkVoice
+            : DEFAULT_SETTINGS.voiceCue,
     };
   } catch {
     // 存档损坏时不阻断对局，直接用默认值
