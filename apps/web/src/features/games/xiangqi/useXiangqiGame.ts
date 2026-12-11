@@ -13,32 +13,9 @@ import { requestEngineMove } from './engineClient';
 import { buildSnapshot, replayBoard } from './gameState';
 import { moveNotation } from './notation';
 import { isLegalMove, legalMovesFrom } from './rules';
+import { readSettings, saveSettings } from './settings';
+import { playMoveSound, setAmbience as applyAmbience } from './sound';
 import type { Difficulty, GameMode, Move, MoveRecord, Position, Side } from './types';
-
-interface GameSettings {
-  mode: GameMode;
-  difficulty: Difficulty;
-  humanSide: Side;
-}
-
-const SETTINGS_KEY = 'xtool_xiangqi_settings';
-const DEFAULT_SETTINGS: GameSettings = { mode: 'ai', difficulty: 'medium', humanSide: 'red' };
-
-function readSettings(): GameSettings {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<GameSettings>;
-    return {
-      mode: parsed.mode === 'pvp' ? 'pvp' : 'ai',
-      difficulty:
-        parsed.difficulty === 'low' || parsed.difficulty === 'high' ? parsed.difficulty : 'medium',
-      humanSide: parsed.humanSide === 'black' ? 'black' : 'red',
-    };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
 
 export interface XiangqiGame {
   snapshot: ReturnType<typeof buildSnapshot>;
@@ -48,6 +25,8 @@ export interface XiangqiGame {
   mode: GameMode;
   difficulty: Difficulty;
   humanSide: Side;
+  moveSound: boolean;
+  ambience: boolean;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -59,6 +38,8 @@ export interface XiangqiGame {
   changeMode: (mode: GameMode) => Promise<void>;
   changeDifficulty: (difficulty: Difficulty) => void;
   changeHumanSide: (side: Side) => Promise<void>;
+  changeMoveSound: (on: boolean) => void;
+  changeAmbience: (on: boolean) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -68,6 +49,8 @@ export function useXiangqiGame(): XiangqiGame {
   const [mode, setMode] = useState<GameMode>(initial.mode);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
   const [humanSide, setHumanSide] = useState<Side>(initial.humanSide);
+  const [moveSound, setMoveSound] = useState(initial.moveSound);
+  const [ambience, setAmbience] = useState(initial.ambience);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -84,8 +67,8 @@ export function useXiangqiGame(): XiangqiGame {
   const canUndo = moves.length > 0 && (mode === 'pvp' || moves.some((m) => m.source === 'human'));
 
   useEffect(() => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode, difficulty, humanSide }));
-  }, [mode, difficulty, humanSide]);
+    saveSettings({ mode, difficulty, humanSide, moveSound, ambience });
+  }, [mode, difficulty, humanSide, moveSound, ambience]);
 
   useEffect(() => {
     let cancelled = false;
@@ -209,6 +192,33 @@ export function useXiangqiGame(): XiangqiGame {
     setDifficulty(next);
   }, []);
 
+  const changeMoveSound = useCallback((on: boolean) => {
+    setMoveSound(on);
+    // 打开时响一下试听，确认音量合适
+    if (on) playMoveSound('move');
+  }, []);
+
+  const changeAmbience = useCallback((on: boolean) => {
+    setAmbience(on);
+  }, []);
+
+  // 只有新增一手时响，悔棋与重开不响
+  const soundedCount = useRef(0);
+  useEffect(() => {
+    const latest = moves.at(-1);
+    if (moveSound && latest && moves.length > soundedCount.current) {
+      playMoveSound(latest.captured ? 'capture' : 'move');
+    }
+    soundedCount.current = moves.length;
+  }, [moveSound, moves]);
+
+  useEffect(() => {
+    applyAmbience(ambience);
+  }, [ambience]);
+
+  // 离开页面时把背景音停掉，别带到别的页面
+  useEffect(() => () => applyAmbience(false), []);
+
   // 轮到 AI 时自动走棋：先让 Worker 算候选，再让大模型选一手；失败则本地引擎兜底
   useEffect(() => {
     const aiTurn = mode === 'ai' && snapshot.status === 'playing' && snapshot.turn !== humanSide;
@@ -305,6 +315,8 @@ export function useXiangqiGame(): XiangqiGame {
     mode,
     difficulty,
     humanSide,
+    moveSound,
+    ambience,
     thinking,
     aiStatus,
     aiNotice,
@@ -316,5 +328,7 @@ export function useXiangqiGame(): XiangqiGame {
     changeMode,
     changeDifficulty,
     changeHumanSide,
+    changeMoveSound,
+    changeAmbience,
   };
 }

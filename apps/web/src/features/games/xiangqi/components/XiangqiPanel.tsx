@@ -44,6 +44,31 @@ function HistoryCell({ record, isLast }: { record?: MoveRecord; isLast: boolean 
   );
 }
 
+function SoundRow({
+  label,
+  on,
+  onChange,
+}: {
+  label: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-fg">{label}</span>
+      <SegmentedControl<'on' | 'off'>
+        size="sm"
+        value={on ? 'on' : 'off'}
+        options={[
+          { value: 'on', label: '开启' },
+          { value: 'off', label: '关闭' },
+        ]}
+        onChange={(value) => onChange(value === 'on')}
+      />
+    </div>
+  );
+}
+
 export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
   const { snapshot, moves, thinking, aiStatus, aiNotice, mode, difficulty, humanSide } = game;
   const historyRef = useRef<HTMLDivElement>(null);
@@ -194,6 +219,11 @@ export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
               红黑双方共用一块棋盘轮流落子
             </p>
           )}
+
+          <div className="space-y-3 border-t border-line pt-4">
+            <SoundRow label="走子音效" on={game.moveSound} onChange={game.changeMoveSound} />
+            <SoundRow label="背景音效" on={game.ambience} onChange={game.changeAmbience} />
+          </div>
         </div>
       </section>
 

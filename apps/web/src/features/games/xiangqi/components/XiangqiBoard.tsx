@@ -1,6 +1,7 @@
 /**
  * 棋盘视图：SVG 画线，棋子与可落子提示用绝对定位按钮叠在上面。
  * 选中棋子后由父组件传入 targets，空位画圆点、可吃子画红圈。
+ * 棋盘整体旋转（横向全屏）时，棋子文字与楚河汉界会反向转回来，保持正立。
  */
 import type { CSSProperties } from 'react';
 
@@ -18,12 +19,52 @@ interface XiangqiBoardProps {
   checkSide: Side | null;
   interactive: boolean;
   onSquareClick: (position: Position) => void;
+  /** 棋盘整体顺时针转了 90°（横向全屏） */
+  rotated?: boolean;
 }
 
 const RIVER_LABELS = [
-  { text: '楚 河', x: 150 },
-  { text: '漢 界', x: 390 },
+  { chars: ['楚', '河'], x: 150 },
+  { chars: ['漢', '界'], x: 390 },
 ];
+const RIVER_Y = CHECK_MARGIN + 4.5 * CHECK_WIDTH;
+/** 棋子半径，与 CSS 里 .xq-piece 的 9.6% 宽度保持一致 */
+const PIECE_RADIUS = (BOARD_PX.width * 0.096) / 2;
+
+function center(position: Position) {
+  return { x: CHECK_MARGIN + position.x * CHECK_WIDTH, y: CHECK_MARGIN + position.y * CHECK_WIDTH };
+}
+
+/** 上一步的走向：从起点画到落点棋子的外沿，短距离时自动收短 */
+function LastMoveArrow({ move }: { move: Move }) {
+  const from = center(move.from);
+  const to = center(move.to);
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const ux = (to.x - from.x) / distance;
+  const uy = (to.y - from.y) / distance;
+  // 紧邻的一步没有空间从起点圆环外出发，直接从圆心画起
+  const start = distance <= CHECK_WIDTH * 1.1 ? 0 : PIECE_RADIUS + 4;
+  const end = Math.min(PIECE_RADIUS + 5, distance * 0.55);
+  const tip = { x: to.x - ux * end, y: to.y - uy * end };
+  const tail = { x: from.x + ux * start, y: from.y + uy * start };
+  const head = Math.min(18, Math.max(9, (distance - start - end) * 0.6));
+  const base = { x: tip.x - ux * head, y: tip.y - uy * head };
+  const wing = head * 0.55;
+  const points = [
+    tip,
+    { x: base.x - uy * wing, y: base.y + ux * wing },
+    { x: base.x + uy * wing, y: base.y - ux * wing },
+  ]
+    .map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`)
+    .join(' ');
+  return (
+    <g className="xq-arrow__shape">
+      <line x1={tail.x} y1={tail.y} x2={base.x} y2={base.y} className="xq-arrow__halo" />
+      <line x1={tail.x} y1={tail.y} x2={base.x} y2={base.y} className="xq-arrow__line" />
+      <polygon points={points} className="xq-arrow__head" />
+    </g>
+  );
+}
 
 /** 棋子与标记用百分比定位，棋盘缩放时自动跟随 */
 function spotStyle(x: number, y: number): CSSProperties {
@@ -48,7 +89,7 @@ function PositionMark({ x, y }: { x: number; y: number }) {
   return <path d={paths.join(' ')} className="xq-mark" />;
 }
 
-function BoardArt() {
+function BoardArt({ rotated }: { rotated: boolean }) {
   const left = CHECK_MARGIN;
   const right = CHECK_MARGIN + 8 * CHECK_WIDTH;
   const top = CHECK_MARGIN;
@@ -139,17 +180,37 @@ function BoardArt() {
           <PositionMark key={`${x},${y}`} x={x} y={y} />
         ))}
       </g>
-      {RIVER_LABELS.map((label) => (
-        <text
-          key={label.text}
-          x={label.x}
-          y={CHECK_MARGIN + 4.5 * CHECK_WIDTH + 2}
-          textAnchor="middle"
-          className="xq-river"
-        >
-          {label.text}
-        </text>
-      ))}
+      {RIVER_LABELS.map((label) =>
+        rotated ? (
+          // 棋盘转了 90° 后楚河汉界竖着走：每个字单独反向转回来，位置仍沿河界排列
+          label.chars.map((char, index) => {
+            const x = label.x + (index === 0 ? -17 : 17);
+            return (
+              <text
+                key={char}
+                x={x}
+                y={RIVER_Y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                transform={`rotate(-90 ${x} ${RIVER_Y})`}
+                className="xq-river xq-river--upright"
+              >
+                {char}
+              </text>
+            );
+          })
+        ) : (
+          <text
+            key={label.chars.join('')}
+            x={label.x}
+            y={RIVER_Y + 2}
+            textAnchor="middle"
+            className="xq-river"
+          >
+            {label.chars.join(' ')}
+          </text>
+        ),
+      )}
     </svg>
   );
 }
@@ -162,21 +223,38 @@ export function XiangqiBoard({
   checkSide,
   interactive,
   onSquareClick,
+  rotated = false,
 }: XiangqiBoardProps) {
   const selectedKey = selected ? `${selected.x},${selected.y}` : '';
   const lastToKey = lastMove ? `${lastMove.to.x},${lastMove.to.y}` : '';
+  // key 随每一手变化，箭头与起点圆环的入场动画才会重新播放
+  const lastMoveKey = lastMove
+    ? `${lastMove.from.x},${lastMove.from.y}-${lastMove.to.x},${lastMove.to.y}`
+    : '';
 
   return (
     <div className="xq-board relative w-full select-none" style={{ aspectRatio: '9 / 10' }}>
-      <BoardArt />
+      <BoardArt rotated={rotated} />
 
       {lastMove && (
         <>
           <span
+            key={`from-${lastMoveKey}`}
             className="xq-last xq-last--from"
             style={spotStyle(lastMove.from.x, lastMove.from.y)}
           />
-          <span className="xq-last xq-last--to" style={spotStyle(lastMove.to.x, lastMove.to.y)} />
+          <span
+            key={`to-${lastMoveKey}`}
+            className="xq-last xq-last--to"
+            style={spotStyle(lastMove.to.x, lastMove.to.y)}
+          />
+          <svg
+            viewBox={`0 0 ${BOARD_PX.width} ${BOARD_PX.height}`}
+            className="xq-arrow"
+            aria-hidden="true"
+          >
+            <LastMoveArrow key={lastMoveKey} move={lastMove} />
+          </svg>
         </>
       )}
 
@@ -203,7 +281,7 @@ export function XiangqiBoard({
               disabled={!interactive}
               aria-label={`${SIDE_LABELS[piece.side]}${label}，第 ${x + 1} 列第 ${y + 1} 行${active ? '，已选中' : ''}${checked ? '，被将军' : ''}`}
             >
-              <span>{label}</span>
+              <span style={rotated ? { transform: 'rotate(-90deg)' } : undefined}>{label}</span>
             </button>
           );
         }),
