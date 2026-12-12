@@ -66,7 +66,8 @@ export function BookkeepingMobile(props: BookkeepingViewProps) {
           onChange={props.onKeywordChange}
           placeholder="搜索用途、备注、金额"
         />
-        <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
+        {/* 用途多的时候换行铺开，别用横向滚动：手机上滚动条看不见，容易以为后面的用途没了 */}
+        <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             className={`chip flex-shrink-0 ${props.purposeFilter === '全部' ? 'chip-active' : ''}`}
