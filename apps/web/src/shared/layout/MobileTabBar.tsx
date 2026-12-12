@@ -1,12 +1,14 @@
 import { NavLink } from 'react-router-dom';
 
 import { cn } from '../lib/cn';
-import { MOBILE_TABS } from '../nav';
+import { visibleMobileTabs } from '../nav';
+import { useAuthStore } from '../store/auth';
 
 export function MobileTabBar() {
+  const user = useAuthStore((state) => state.user);
   return (
     <nav className="safe-bottom flex h-16 flex-shrink-0 items-stretch border-t border-line bg-surface md:hidden">
-      {MOBILE_TABS.map((item) => {
+      {visibleMobileTabs(user).map((item) => {
         const Icon = item.icon;
         return (
           <NavLink

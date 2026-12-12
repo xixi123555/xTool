@@ -3,6 +3,7 @@
  */
 import express, { Request, Response } from 'express';
 import { User } from '../models/User.js';
+import { toPublicUser } from '../config/permissions.js';
 import { generateToken, verifyToken } from '../utils/jwt.js';
 import { sendVerificationCode } from '../utils/email.js';
 import { generateCode, storeCode, verifyCode } from '../utils/verificationCode.js';
@@ -58,13 +59,13 @@ router.post('/register', async (req: RegisterRequest, res: Response): Promise<vo
     res.json({
       success: true,
       token,
-      user: {
+      user: toPublicUser({
         id: user.id,
         username: user.username,
         email: user.email,
         avatar: (user as any).avatar,
         user_type: user.user_type,
-      },
+      }),
     });
   } catch (error) {
     console.error('注册错误:', error);
@@ -109,13 +110,13 @@ router.post('/login', async (req: LoginRequest, res: Response): Promise<void> =>
     res.json({
       success: true,
       token,
-      user: {
+      user: toPublicUser({
         id: user.id,
         username: user.username,
         email: user.email,
         avatar: (user as any).avatar,
         user_type: user.user_type,
-      },
+      }),
     });
   } catch (error) {
     console.error('登录错误:', error);
@@ -135,11 +136,11 @@ router.post('/guest', async (_req: Request, res: Response) => {
     res.json({
       success: true,
       token,
-      user: {
+      user: toPublicUser({
         id: guestUser.id,
         username: guestUser.username,
         user_type: guestUser.user_type,
-      },
+      }),
     });
   } catch (error) {
     console.error('路人登录错误:', error);
@@ -168,13 +169,13 @@ router.get('/me', async (req: Request, res: Response): Promise<void> => {
 
     res.json({
       success: true,
-      user: {
+      user: toPublicUser({
         id: user.id,
         username: user.username,
         email: user.email,
         avatar: (user as any).avatar,
         user_type: user.user_type,
-      },
+      }),
     });
   } catch (error) {
     console.error('获取用户信息错误:', error);
@@ -282,13 +283,13 @@ router.post('/login-by-code', async (req: CodeLoginRequest, res: Response): Prom
     res.json({
       success: true,
       token,
-      user: {
+      user: toPublicUser({
         id: user.id,
         username: user.username,
         email: user.email,
         avatar: (user as any).avatar,
         user_type: user.user_type,
-      },
+      }),
     });
   } catch (error) {
     console.error('验证码登录错误:', error);
@@ -352,13 +353,13 @@ router.put('/profile', async (req: UpdateProfileRequest, res: Response): Promise
 
     res.json({
       success: true,
-      user: {
+      user: toPublicUser({
         id: updatedUser!.id,
         username: updatedUser!.username,
         email: updatedUser!.email,
         avatar: (updatedUser as any)?.avatar,
         user_type: updatedUser!.user_type,
-      },
+      }),
     });
   } catch (error) {
     console.error('更新用户信息错误:', error);

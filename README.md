@@ -204,6 +204,14 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 - 断线：对方会看到「对方掉线」，90 秒内重连回来接着下，超时判负；刷新页面会按 `?match=` 自动续上。
 - 规则内核放在 `packages/shared/src/xiangqi`，前后端共用同一份实现；对局落库到 MySQL 的 `xiangqi_matches`，服务重启后能恢复进行中的对局。
 
+## 记账可见范围
+
+记账默认**只对白名单账号开放**：服务端读 `BOOKKEEPING_ALLOWED_USERS`（逗号分隔，支持用户名或用户 id，忽略大小写）。
+
+- 没权限的账号：侧边栏 / 手机底栏不显示「记账」，直接访问 `/bookkeeping` 会跳到待办，接口返回 403，拿不到账本数据。
+- 留空表示不限制（本地开发默认全开）。
+- 生产当前配置：`BOOKKEEPING_ALLOWED_USERS=1,7`（「爸爸会摸鱼」「放生了句句」两个账号）。
+
 ## 第三方素材
 
 - `apps/web/src/features/games/xiangqi/three/fox.glb`：走子的小狗，取自 [KhronosGroup/glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox) 的 Fox 示例。模型 PixelMannen（CC0）；骨骼与动画 tomkranis（CC-BY 4.0）；glTF 转换 @AsoboStudio / @scurest（CC-BY 4.0）。

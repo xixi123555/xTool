@@ -14,6 +14,8 @@ export interface UserSummary {
   email?: string | null;
   avatar?: string | null;
   user_type: UserRole;
+  /** 功能可见性：由服务端按白名单下发，缺省视为可见 */
+  permissions?: { bookkeeping?: boolean };
 }
 
 export type BookkeepingType = 'expense' | 'income';

@@ -1,0 +1,51 @@
+/**
+ * 功能可见性白名单。
+ *
+ * 记账只开放给指定账号：名单从 BOOKKEEPING_ALLOWED_USERS 读取，
+ * 逗号分隔，支持用户名或用户 id（忽略大小写）；留空表示不限制，
+ * 本地开发默认全开，生产在 .env 里写死允许的账号。
+ */
+import type { UserSummary } from '@xtool/shared';
+
+interface Identity {
+  id: number;
+  username: string;
+}
+
+function parseList(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** 允许使用记账的账号（用户名或 id） */
+export function bookkeepingAllowedUsers(): string[] {
+  return parseList(process.env.BOOKKEEPING_ALLOWED_USERS);
+}
+
+/** 这个账号能不能用记账：白名单为空时所有人都能用 */
+export function canUseBookkeeping(user: Identity | null | undefined): boolean {
+  if (!user) return false;
+  const allowed = bookkeepingAllowedUsers();
+  if (allowed.length === 0) return true;
+  return allowed.includes(String(user.id)) || allowed.includes(user.username.toLowerCase());
+}
+
+/** 下发给前端的用户信息：带上功能权限，前端据此隐藏菜单和路由 */
+export function toPublicUser(user: {
+  id: number;
+  username: string;
+  email?: string | null;
+  avatar?: string | null;
+  user_type: string;
+}): UserSummary {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email ?? null,
+    avatar: user.avatar ?? null,
+    user_type: user.user_type as UserSummary['user_type'],
+    permissions: { bookkeeping: canUseBookkeeping(user) },
+  };
+}

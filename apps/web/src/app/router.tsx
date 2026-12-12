@@ -1,9 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from '../shared/layout/AppLayout';
 import { PageLoading } from '../shared/ui/Page';
-import { RequireAuth, RequireMember, PublicOnly } from './guards';
+import { HomeRedirect, PublicOnly, RequireAuth, RequireBookkeeping, RequireMember } from './guards';
 
 const LoginPage = lazy(() =>
   import('../features/auth/LoginPage').then((module) => ({ default: module.LoginPage })),
@@ -77,8 +77,10 @@ export function AppRouter() {
 
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
-            <Route index element={<Navigate to="/bookkeeping" replace />} />
-            <Route path="/bookkeeping" element={<BookkeepingPage />} />
+            <Route index element={<HomeRedirect />} />
+            <Route element={<RequireBookkeeping />}>
+              <Route path="/bookkeeping" element={<BookkeepingPage />} />
+            </Route>
             <Route path="/todo" element={<TodoPage />} />
 
             <Route path="/ai/chat" element={<ChatPage />} />
@@ -100,7 +102,7 @@ export function AppRouter() {
             </Route>
 
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/bookkeeping" replace />} />
+            <Route path="*" element={<HomeRedirect />} />
           </Route>
         </Route>
       </Routes>

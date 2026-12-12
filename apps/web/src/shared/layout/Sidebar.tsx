@@ -10,7 +10,7 @@ export function Sidebar() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
-  const groups = visibleNavItems(isGuest(user));
+  const groups = visibleNavItems(user);
 
   const handleLogout = () => {
     logout();

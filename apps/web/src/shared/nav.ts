@@ -16,6 +16,7 @@ import {
   Video,
   Wallet,
 } from 'lucide-react';
+import type { UserSummary } from '@xtool/shared';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavItem {
@@ -99,11 +100,32 @@ export const ALL_NAV_ITEMS: NavItem[] = [
 ];
 
 /** 侧边栏/底部导航共用过滤逻辑：路人身份隐藏需要账号的能力 */
-export function visibleNavItems(isGuestUser: boolean): NavGroup[] {
+/** 访客只看到开放给路人的入口 */
+function isGuestUser(user: UserSummary | null): boolean {
+  return user?.user_type === 'guest';
+}
+
+/** 记账只对白名单账号开放；没拿到权限信息时按可用来处理，避免误伤 */
+function canSeeBookkeeping(user: UserSummary | null): boolean {
+  return user?.permissions?.bookkeeping !== false;
+}
+
+/** 当前账号能看到的导航分组（访客 + 功能白名单一起过滤） */
+export function visibleNavItems(user: UserSummary | null): NavGroup[] {
+  const guest = isGuestUser(user);
   return NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => !isGuestUser || item.guestAllowed),
+    items: group.items.filter((item) => {
+      if (guest && !item.guestAllowed) return false;
+      if (item.path === '/bookkeeping' && !canSeeBookkeeping(user)) return false;
+      return true;
+    }),
   })).filter((group) => group.items.length > 0);
+}
+
+/** 移动端底栏：同样去掉没权限的入口 */
+export function visibleMobileTabs(user: UserSummary | null): NavItem[] {
+  return MOBILE_TABS.filter((item) => !(item.path === '/bookkeeping' && !canSeeBookkeeping(user)));
 }
 
 export const QUICK_TOOLS: NavItem[] = [

@@ -27,6 +27,20 @@ export function PublicOnly() {
   return <Outlet />;
 }
 
+/** 只有白名单账号能进记账：没权限的账号直接送去待办，页面和接口都不给数据 */
+export function RequireBookkeeping() {
+  const user = useAuthStore((state) => state.user);
+  if (user && user.permissions?.bookkeeping === false) return <Navigate to="/todo" replace />;
+  return <Outlet />;
+}
+
+/** 首页跳转：有记账权限进记账，否则进待办 */
+export function HomeRedirect() {
+  const user = useAuthStore((state) => state.user);
+  const to = user?.permissions?.bookkeeping === false ? '/todo' : '/bookkeeping';
+  return <Navigate to={to} replace />;
+}
+
 /** 需要正式账号的页面（翻译、网页阅读等） */
 export function RequireMember() {
   const user = useAuthStore((state) => state.user);

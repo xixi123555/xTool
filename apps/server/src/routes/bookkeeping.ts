@@ -9,6 +9,7 @@ import { randomUUID } from 'crypto';
 import { Bookkeeping } from '../models/Bookkeeping.js';
 import { BookkeepingPurpose } from '../models/BookkeepingPurpose.js';
 import { BookkeepingAttachment } from '../models/BookkeepingAttachment.js';
+import { canUseBookkeeping } from '../config/permissions.js';
 import { authenticate } from '../middleware/auth.js';
 import { AuthenticatedRequest } from '../types/index.js';
 
@@ -35,6 +36,16 @@ const router = express.Router();
 // 所有路由需要认证（多人共同维护需知道当前用户）
 router.use((req, res, next) => {
   authenticate(req as unknown as AuthenticatedRequest, res, next);
+});
+
+// 记账只开放给白名单账号：菜单、页面、接口一起挡，没权限的账号拿不到数据
+router.use((req: Request, res: Response, next) => {
+  const user = (req as unknown as { user?: { id: number; username: string } }).user;
+  if (!canUseBookkeeping(user)) {
+    res.status(403).json({ error: '没有记账权限' });
+    return;
+  }
+  next();
 });
 
 // ---------- 用途 ----------
