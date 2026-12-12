@@ -15,6 +15,8 @@ export interface GameSettings {
   ambience: boolean;
   /** 语音提示（将军、吃子），默认开启 */
   voiceCue: boolean;
+  /** 立体棋盘，默认开启；关掉回到平面棋盘 */
+  board3d: boolean;
 }
 
 export const SETTINGS_KEY = 'xtool_xiangqi_settings';
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   moveSound: true,
   ambience: false,
   voiceCue: true,
+  board3d: true,
 };
 
 /** localStorage 的最小能力面，测试用内存对象顶替 */
@@ -65,6 +68,7 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
           : typeof parsed.checkVoice === 'boolean'
             ? parsed.checkVoice
             : DEFAULT_SETTINGS.voiceCue,
+      board3d: typeof parsed.board3d === 'boolean' ? parsed.board3d : DEFAULT_SETTINGS.board3d,
     };
   } catch {
     // 存档损坏时不阻断对局，直接用默认值

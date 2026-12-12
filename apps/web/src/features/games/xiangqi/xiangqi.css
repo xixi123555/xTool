@@ -23,7 +23,7 @@
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.35),
     0 24px 48px -28px rgb(93 54 16 / 0.75);
-  /* 走子的小狗会跑到棋盘边缘外，这里不裁切 */
+  /* 边线棋子上的上一步光环会略微超出棋盘，这里不裁切 */
   overflow: visible;
 }
 
@@ -216,196 +216,6 @@
   filter: drop-shadow(0 10px 7px rgb(0 0 0 / 0.35));
 }
 
-/* 走子时在棋子底下跑过去的小狗：和棋子同一套位移，跑完淡出。
-   层级压在棋子下面（棋子 z-index 5），DOM 又在其它棋子之后，所以从其它棋子前面跑过。 */
-.xq-dog {
-  position: absolute;
-  z-index: 4;
-  width: 9.6%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  animation:
-    xq-fly 0.3s cubic-bezier(0.2, 0.85, 0.3, 1),
-    xq-dog-fade 0.3s ease-in forwards;
-}
-
-/* 小狗在棋盘上的投影：跟着跑，微微缩放，像离开地面一点点 */
-.xq-dog::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 210%;
-  height: 26%;
-  margin-top: 100%;
-  transform: translate(-50%, 0);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.32), rgb(0 0 0 / 0) 70%);
-  filter: blur(2px);
-  animation: xq-dog-shadow 0.15s ease-in-out infinite alternate;
-}
-
-.xq-dog__frame {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 50%;
-}
-
-/* 小狗身体放在棋子正下方偏左，让它的头顶正对棋子 */
-.xq-dog__body {
-  position: absolute;
-  left: -75.5%;
-  top: 100%;
-  width: 170%;
-}
-
-.xq-dog__art-wrap {
-  display: block;
-  animation: xq-dog-bob 0.15s ease-in-out infinite alternate;
-}
-
-.xq-dog__art {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.18));
-}
-
-.xq-dog__body-fill {
-  fill: url(#xqDogBody);
-  stroke: #5b3a1e;
-  stroke-width: 2;
-}
-
-.xq-dog__head-fill {
-  fill: url(#xqDogHead);
-  stroke: #5b3a1e;
-  stroke-width: 2;
-}
-
-/* 棋子压在头顶的接触阴影，看起来是顶在头上而不是浮在旁边 */
-.xq-dog__contact {
-  fill: rgb(0 0 0 / 0.18);
-  filter: blur(1.2px);
-}
-
-.xq-dog__belly {
-  fill: #fff8ee;
-}
-
-.xq-dog__ear {
-  fill: #d9a05b;
-  stroke: #5b3a1e;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.xq-dog__muzzle {
-  fill: #fff8ee;
-  stroke: #5b3a1e;
-  stroke-width: 1.6;
-}
-
-.xq-dog__nose {
-  fill: #3a2414;
-}
-
-.xq-dog__mouth {
-  fill: none;
-  stroke: #3a2414;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
-.xq-dog__tongue {
-  fill: #e9828b;
-}
-
-.xq-dog__collar {
-  fill: none;
-  stroke: #c0392b;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-}
-
-.xq-dog__leg {
-  fill: #8a5a2e;
-  stroke: #5b3a1e;
-  stroke-width: 1.4;
-  transform-box: fill-box;
-  transform-origin: 50% 8%;
-  animation: xq-dog-leg 0.13s ease-in-out infinite alternate;
-}
-
-.xq-dog__leg:nth-child(even) {
-  animation-delay: -0.065s;
-}
-
-.xq-dog__tail {
-  fill: none;
-  stroke: #8a5a2e;
-  stroke-width: 5;
-  stroke-linecap: round;
-  transform-box: fill-box;
-  transform-origin: 100% 60%;
-  animation: xq-dog-wag 0.11s ease-in-out infinite alternate;
-}
-
-@keyframes xq-dog-leg {
-  from {
-    transform: rotate(-16deg);
-  }
-  to {
-    transform: rotate(16deg);
-  }
-}
-
-@keyframes xq-dog-wag {
-  from {
-    transform: rotate(-10deg);
-  }
-  to {
-    transform: rotate(12deg);
-  }
-}
-
-@keyframes xq-dog-bob {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-4%);
-  }
-}
-
-@keyframes xq-dog-shadow {
-  from {
-    transform: translate(-50%, 0) scale(1);
-    opacity: 0.9;
-  }
-  to {
-    transform: translate(-50%, 0) scale(0.86);
-    opacity: 0.55;
-  }
-}
-
-@keyframes xq-dog-fade {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 .xq-piece--check {
   animation: xq-check 1.1s ease-in-out infinite;
 }
@@ -596,11 +406,35 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .xq-dog {
-    display: none;
-  }
+/* 立体棋盘：画布透明，热区是叠在上面的透明按钮，位置由场景投影给出 */
+.xq-3d {
+  --xq-last: rgb(var(--accent));
+}
 
+.xq-3d__hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.xq-3d__hit--target {
+  z-index: 1;
+}
+
+.xq-3d__hit:disabled {
+  cursor: default;
+}
+
+.xq-3d__hit:focus-visible {
+  outline: 2px solid var(--xq-last);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
   .xq-piece,
   .xq-target,
   .xq-piece--moved,

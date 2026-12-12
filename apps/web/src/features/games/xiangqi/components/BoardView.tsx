@@ -1,27 +1,69 @@
 /**
  * 棋盘外框：棋盘本体加上终局结算浮层。
  *
- * 旋转的是棋盘本体，结算浮层留在外框上，全屏横放时文字依然正向。
+ * 立体棋盘（默认）由 three.js 画，长边朝向在场景内部旋转；
+ * 平面棋盘旋转本体，结算浮层始终留在外框上，全屏横放时文字依然正向。
+ * 浏览器建不出 WebGL 或立体棋盘加载失败时自动退回平面棋盘。
  */
 import { Crown } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useState, type CSSProperties } from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
 import { resultTitle } from '../status';
+import { supportsWebGL } from '../three/support';
 import type { XiangqiGame } from '../useXiangqiGame';
 import { XiangqiBoard } from './XiangqiBoard';
+
+/** three.js 只在用到立体棋盘时才加载，不拖慢其它页面 */
+const Xiangqi3DBoard = lazy(() =>
+  import('./Xiangqi3DBoard').then((module) => ({ default: module.Xiangqi3DBoard })),
+);
 
 interface BoardViewProps {
   game: XiangqiGame;
   onRestart: () => void;
   /** 外框尺寸：普通页面给宽度上限，全屏给算好的宽高 */
   frameStyle: CSSProperties;
-  /** 棋盘本体的宽度（未旋转时）；不传则撑满外框宽度 */
+  /** 平面棋盘的宽度（未旋转时）；不传则撑满外框宽度 */
   boardWidth?: number;
   /** 外框的附加类名；普通页面靠 mx-auto 居中，全屏由外层弹性布局负责 */
   className?: string;
   /** 棋盘整体顺时针转 90°，楚河汉界变成竖向 */
   rotated?: boolean;
+}
+
+/** 平面棋盘：按未旋转的 9:10 定尺寸，横放时整体转 90° 正好铺满外框 */
+function FlatBoard({
+  game,
+  rotated,
+  boardWidth,
+}: {
+  game: XiangqiGame;
+  rotated: boolean;
+  boardWidth?: number;
+}) {
+  const { snapshot, selected, targets } = game;
+  return (
+    <div
+      className="absolute left-1/2 top-1/2"
+      style={{
+        width: boardWidth ?? '100%',
+        aspectRatio: '9 / 10',
+        transform: cn('translate(-50%, -50%)', rotated && 'rotate(90deg)'),
+      }}
+    >
+      <XiangqiBoard
+        board={snapshot.board}
+        selected={selected}
+        targets={targets}
+        lastMove={snapshot.lastMove}
+        checkSide={snapshot.checkSide}
+        interactive={game.interactive}
+        onSquareClick={game.selectSquare}
+        rotated={rotated}
+      />
+    </div>
+  );
 }
 
 export function BoardView({
@@ -32,30 +74,32 @@ export function BoardView({
   rotated = false,
   className = 'mx-auto',
 }: BoardViewProps) {
-  const { snapshot, selected, targets, mode, humanSide } = game;
+  const { snapshot, mode, humanSide } = game;
+  const [webgl] = useState(supportsWebGL);
+  const [unavailable, setUnavailable] = useState(false);
+  const onUnavailable = useCallback(() => setUnavailable(true), []);
+  const solid = game.board3d && webgl && !unavailable;
 
   return (
     <div className={cn('relative', className)} style={frameStyle}>
-      {/* 棋盘本体居中摆放：旋转时按未旋转的宽度定尺寸，转 90° 后正好铺满外框 */}
-      <div
-        className="absolute left-1/2 top-1/2"
-        style={{
-          width: boardWidth ?? '100%',
-          aspectRatio: '9 / 10',
-          transform: cn('translate(-50%, -50%)', rotated && 'rotate(90deg)'),
-        }}
-      >
-        <XiangqiBoard
-          board={snapshot.board}
-          selected={selected}
-          targets={targets}
-          lastMove={snapshot.lastMove}
-          checkSide={snapshot.checkSide}
-          interactive={game.interactive}
-          onSquareClick={game.selectSquare}
-          rotated={rotated}
-        />
-      </div>
+      {solid ? (
+        <Suspense fallback={<FlatBoard game={game} rotated={rotated} boardWidth={boardWidth} />}>
+          <Xiangqi3DBoard
+            board={snapshot.board}
+            selected={game.selected}
+            targets={game.targets}
+            lastMove={snapshot.lastMove}
+            checkSide={snapshot.checkSide}
+            interactive={game.interactive}
+            onSquareClick={game.selectSquare}
+            landscape={rotated}
+            ply={snapshot.ply}
+            onUnavailable={onUnavailable}
+          />
+        </Suspense>
+      ) : (
+        <FlatBoard game={game} rotated={rotated} boardWidth={boardWidth} />
+      )}
 
       {snapshot.status !== 'playing' && (
         <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[20px] bg-canvas/70 p-5 backdrop-blur-sm">

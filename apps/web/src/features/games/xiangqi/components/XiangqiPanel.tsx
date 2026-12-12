@@ -44,7 +44,8 @@ function HistoryCell({ record, isLast }: { record?: MoveRecord; isLast: boolean 
   );
 }
 
-function SoundRow({
+/** 设置项的一行：标签在左，开启/关闭在右 */
+function ToggleRow({
   label,
   on,
   onChange,
@@ -220,10 +221,12 @@ export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
             </p>
           )}
 
+          <ToggleRow label="立体棋盘" on={game.board3d} onChange={game.changeBoard3d} />
+
           <div className="space-y-3 border-t border-line pt-4">
-            <SoundRow label="走子音效" on={game.moveSound} onChange={game.changeMoveSound} />
-            <SoundRow label="语音提示" on={game.voiceCue} onChange={game.changeVoiceCue} />
-            <SoundRow label="背景音效" on={game.ambience} onChange={game.changeAmbience} />
+            <ToggleRow label="走子音效" on={game.moveSound} onChange={game.changeMoveSound} />
+            <ToggleRow label="语音提示" on={game.voiceCue} onChange={game.changeVoiceCue} />
+            <ToggleRow label="背景音效" on={game.ambience} onChange={game.changeAmbience} />
           </div>
         </div>
       </section>

@@ -42,6 +42,13 @@ describe('对局设置', () => {
     expect(settings.moveSound).toBe(true);
     expect(settings.ambience).toBe(false);
     expect(settings.voiceCue).toBe(true);
+    expect(settings.board3d).toBe(true);
+  });
+
+  it('关掉立体棋盘后原样读回', () => {
+    const store = memoryStore();
+    saveSettings({ ...DEFAULT_SETTINGS, board3d: false }, store);
+    expect(readSettings(store).board3d).toBe(false);
   });
 
   it('旧存档里的 checkVoice 改名后仍按原值读回', () => {

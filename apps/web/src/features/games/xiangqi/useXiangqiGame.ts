@@ -28,6 +28,7 @@ export interface XiangqiGame {
   moveSound: boolean;
   ambience: boolean;
   voiceCue: boolean;
+  board3d: boolean;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -42,6 +43,7 @@ export interface XiangqiGame {
   changeMoveSound: (on: boolean) => void;
   changeAmbience: (on: boolean) => void;
   changeVoiceCue: (on: boolean) => void;
+  changeBoard3d: (on: boolean) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -54,6 +56,7 @@ export function useXiangqiGame(): XiangqiGame {
   const [moveSound, setMoveSound] = useState(initial.moveSound);
   const [ambience, setAmbience] = useState(initial.ambience);
   const [voiceCue, setVoiceCue] = useState(initial.voiceCue);
+  const [board3d, setBoard3d] = useState(initial.board3d);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -70,8 +73,8 @@ export function useXiangqiGame(): XiangqiGame {
   const canUndo = moves.length > 0 && (mode === 'pvp' || moves.some((m) => m.source === 'human'));
 
   useEffect(() => {
-    saveSettings({ mode, difficulty, humanSide, moveSound, ambience, voiceCue });
-  }, [mode, difficulty, humanSide, moveSound, ambience, voiceCue]);
+    saveSettings({ mode, difficulty, humanSide, moveSound, ambience, voiceCue, board3d });
+  }, [mode, difficulty, humanSide, moveSound, ambience, voiceCue, board3d]);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,6 +214,10 @@ export function useXiangqiGame(): XiangqiGame {
     if (on) speakCheck();
   }, []);
 
+  const changeBoard3d = useCallback((on: boolean) => {
+    setBoard3d(on);
+  }, []);
+
   // 只有新增一手时响，悔棋与重开不响
   const soundedCount = useRef(0);
   useEffect(() => {
@@ -334,6 +341,7 @@ export function useXiangqiGame(): XiangqiGame {
     moveSound,
     ambience,
     voiceCue,
+    board3d,
     thinking,
     aiStatus,
     aiNotice,
@@ -348,5 +356,6 @@ export function useXiangqiGame(): XiangqiGame {
     changeMoveSound,
     changeAmbience,
     changeVoiceCue,
+    changeBoard3d,
   };
 }

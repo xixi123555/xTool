@@ -1,8 +1,8 @@
 /**
- * 棋盘视图：SVG 画线，棋子与可落子提示用绝对定位按钮叠在上面。
+ * 平面棋盘视图：SVG 画线，棋子与可落子提示用绝对定位按钮叠在上面。
  * 选中棋子后由父组件传入 targets，空位画圆点、可吃子画红圈。
  * 棋子文字朝向各自的对弈者：红方正向，黑方转 180°，两方都面朝楚河汉界。
- * 走子时棋子由一只小狗顶着从起点跑到落点；棋盘整体旋转（横向全屏）时小狗会站正。
+ * 走子时棋子从起点快速飞到落点；立体棋盘见 three/XiangqiScene。
  */
 import { cn } from '../../../../shared/lib/cn';
 import { PIECE_LABELS, pieceAt } from '../board';
@@ -10,7 +10,6 @@ import { flyStyle, spotStyle } from '../geometry';
 import { BOARD_PX, CHECK_MARGIN, CHECK_WIDTH } from '../layout';
 import { SIDE_LABELS } from '../types';
 import type { Board, Move, Position, Side } from '../types';
-import { DogCarrier } from './DogCarrier';
 
 interface XiangqiBoardProps {
   board: Board;
@@ -285,18 +284,6 @@ export function XiangqiBoard({
             </button>
           );
         }),
-      )}
-
-      {lastMove && (
-        <DogCarrier
-          key={`dog-${lastMoveKey}`}
-          move={lastMove}
-          rotated={rotated}
-          style={{
-            ...spotStyle(lastMove.to.x, lastMove.to.y),
-            ...flyStyle(lastMove.from, lastMove.to),
-          }}
-        />
       )}
 
       {interactive &&
