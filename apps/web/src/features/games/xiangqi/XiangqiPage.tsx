@@ -4,14 +4,15 @@
  * 点「全屏」后铺满视口，棋盘长边顺着页面较长的一边。
  */
 import { Maximize2, Settings2, Undo2 } from 'lucide-react';
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
 import { confirm } from '../../../shared/store/feedback';
 import { Drawer } from '../../../shared/ui/Overlay';
 import { Page, PageHeader } from '../../../shared/ui/Page';
-import { capturedBy } from './captured';
+import { useCaptureFlight, useCapturedTrays } from './captureFlight';
 import { BoardView } from './components/BoardView';
+import { CaptureFlight } from './components/CaptureFlight';
 import { CapturedTray } from './components/CapturedTray';
 import { FullscreenStage } from './components/FullscreenStage';
 import { PlayerTag } from './components/PlayerTag';
@@ -47,7 +48,13 @@ export function XiangqiPage() {
 
   const names = playerNames(mode, humanSide, aiStatus);
   const playing = snapshot.status === 'playing';
-  const captured = { red: capturedBy(moves, 'red'), black: capturedBy(moves, 'black') };
+  // 被吃的棋子还在飞的时候，托盘先不显示，等它落下来再出现
+  const captured = useCapturedTrays(moves, game.carrying);
+  const clearCaptureFlight = useCaptureFlight((state) => state.clear);
+  useEffect(() => {
+    // 悔棋、重开或走了新的一手，之前那一颗还在飞的棋子就别飞了
+    clearCaptureFlight();
+  }, [clearCaptureFlight, moves.length]);
   const lastRecord = moves.at(-1);
   const hint = selected
     ? targets.length > 0
@@ -165,6 +172,8 @@ export function XiangqiPage() {
           </div>
         </Page>
       )}
+
+      <CaptureFlight />
 
       <Drawer open={panelOpen} onClose={closePanel} title="对局">
         <XiangqiPanel game={game} onRestart={handleRestart} />

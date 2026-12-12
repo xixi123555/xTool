@@ -406,6 +406,21 @@
   }
 }
 
+/* 被吃的棋子飞向战果托盘：外层负责定位，内层由脚本做位移动画 */
+.xq-flight {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* 飞的时候看起来离开桌面，投影更重一点 */
+.xq-flight .xq-captured {
+  box-shadow:
+    0 10px 20px rgb(74 42 8 / 0.4),
+    inset 0 1px 1px rgb(255 255 255 / 0.9);
+}
+
 /* 立体棋盘：画布透明，热区是叠在上面的透明按钮，位置由场景投影给出 */
 .xq-3d {
   --xq-last: rgb(var(--accent));

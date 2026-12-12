@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createInitialBoard } from './board';
-import { capturedBy } from './captured';
+import { capturedBy, capturedFrom } from './captured';
 import { moveNotation } from './notation';
 import { applyMove } from './rules';
 import type { Board, Move, MoveRecord, Piece, PieceKind, Side } from './types';
@@ -80,5 +80,30 @@ describe('战果', () => {
 
     expect(capturedBy(moves.slice(0, -1), 'black')).toEqual([]);
     expect(capturedBy(moves.slice(0, -1), 'red')).toHaveLength(1);
+  });
+});
+
+describe('托盘战果与飞行中的棋子', () => {
+  it('吃到手的棋子在飞行时先不算进托盘，落地后再出现', () => {
+    // 红车吃黑马：把黑马放到红车的路上
+    const board = createInitialBoard();
+    board[6]![4] = null;
+    board[4]![4] = { side: 'black', kind: 'horse' };
+    const moves = [record(board, { from: { x: 4, y: 9 }, to: { x: 4, y: 4 } })];
+
+    const flying = capturedFrom(moves, 'red');
+    expect(flying.red).toHaveLength(0);
+    expect(flying.black).toHaveLength(0);
+
+    const landed = capturedFrom(moves, null);
+    expect(landed.red).toHaveLength(1);
+    expect(landed.red[0]).toMatchObject({ side: 'black', kind: 'horse' });
+  });
+
+  it('不是吃子的最后一手不受 pending 影响', () => {
+    const board = createInitialBoard();
+    const moves = [record(board, { from: { x: 0, y: 6 }, to: { x: 0, y: 5 } })];
+    expect(capturedFrom(moves, 'red').red).toHaveLength(0);
+    expect(capturedFrom(moves, null).red).toHaveLength(0);
   });
 });

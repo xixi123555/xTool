@@ -35,6 +35,12 @@ interface Xiangqi3DBoardProps {
   onUnavailable: () => void;
   /** 小狗开始驮棋子 / 棋子到站：走子动画期间锁住下一步 */
   onCarryChange?: (running: boolean) => void;
+  /** 吃子落地：被吃的棋子该从棋盘飞向战果托盘了 */
+  onCaptureArrive?: (info: {
+    owner: Side;
+    piece: Piece;
+    from: { x: number; y: number; size: number };
+  }) => void;
 }
 
 const BOARD_FILES = 9;
@@ -54,6 +60,7 @@ export function Xiangqi3DBoard({
   uniformStep,
   onUnavailable,
   onCarryChange,
+  onCaptureArrive,
 }: Xiangqi3DBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<XiangqiScene | null>(null);
@@ -62,6 +69,9 @@ export function Xiangqi3DBoard({
   const carryRef = useRef(carrySpeed);
   const uniformRef = useRef(uniformStep);
   const carryChangeRef = useRef(onCarryChange);
+  const captureArriveRef = useRef(onCaptureArrive);
+  // 场景回调里要用最新的投影坐标，用 ref 存一份
+  const squaresRef = useRef<SquareScreen[] | null>(null);
   const [squares, setSquares] = useState<SquareScreen[] | null>(null);
 
   useEffect(() => {
@@ -74,6 +84,17 @@ export function Xiangqi3DBoard({
         reducedMotion,
         onLayout: setSquares,
         onFlightChange: (running) => carryChangeRef.current?.(running),
+        onCaptureArrive: ({ capturer, square, piece }) => {
+          const spot = squaresRef.current?.[square.y * BOARD_FILES + square.x];
+          const canvas = container.querySelector('canvas');
+          if (!spot || !canvas) return;
+          const rect = canvas.getBoundingClientRect();
+          captureArriveRef.current?.({
+            owner: capturer,
+            piece,
+            from: { x: rect.left + spot.left, y: rect.top + spot.top, size: spot.size },
+          });
+        },
       });
     } catch (error) {
       console.warn('立体棋盘初始化失败，改用平面棋盘', error);
@@ -104,6 +125,14 @@ export function Xiangqi3DBoard({
   useEffect(() => {
     carryChangeRef.current = onCarryChange;
   }, [onCarryChange]);
+
+  useEffect(() => {
+    captureArriveRef.current = onCaptureArrive;
+  }, [onCaptureArrive]);
+
+  useEffect(() => {
+    squaresRef.current = squares;
+  }, [squares]);
 
   useEffect(() => {
     uniformRef.current = uniformStep;

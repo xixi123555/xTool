@@ -9,10 +9,11 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useElementSize } from '../../../../shared/hooks/useElementSize';
 import { cn } from '../../../../shared/lib/cn';
-import { capturedBy } from '../captured';
+import { useCaptureFlight, useCapturedTrays } from '../captureFlight';
 import { playerNames, turnText } from '../status';
 import type { XiangqiGame } from '../useXiangqiGame';
 import { BoardView } from './BoardView';
+import { CaptureFlight } from './CaptureFlight';
 import { CapturedTray } from './CapturedTray';
 import { PlayerTag } from './PlayerTag';
 import { ThinkingDots } from './ThinkingDots';
@@ -88,7 +89,11 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
   const [areaRef, area] = useElementSize<HTMLDivElement>();
   const names = playerNames(mode, humanSide, aiStatus);
   const playing = snapshot.status === 'playing';
-  const captured = { red: capturedBy(moves, 'red'), black: capturedBy(moves, 'black') };
+  const captured = useCapturedTrays(moves, game.carrying);
+  const clearCaptureFlight = useCaptureFlight((state) => state.clear);
+  useEffect(() => {
+    clearCaptureFlight();
+  }, [clearCaptureFlight, moves.length]);
 
   // 棋盘未旋转时宽高比是 9:10；旋转后长边（10 行）落在页面较长的一边上
   let frame: CSSProperties | null = null;
@@ -117,6 +122,7 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-canvas">
+      <CaptureFlight />
       <div className="flex min-h-[3rem] flex-shrink-0 items-center gap-2 py-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.375rem,env(safe-area-inset-top))]">
         {landscape && (
           <>

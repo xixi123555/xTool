@@ -17,6 +17,8 @@ import {
 } from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
+import type { Piece, Side } from '../types';
+import { useCaptureFlight } from '../captureFlight';
 import { resultTitle } from '../status';
 import { supportsWebGL } from '../three/support';
 import type { XiangqiGame } from '../useXiangqiGame';
@@ -111,9 +113,21 @@ export function BoardView({
   className = 'mx-auto',
 }: BoardViewProps) {
   const { snapshot, mode, humanSide } = game;
+  const requestCaptureFlight = useCaptureFlight((state) => state.request);
   const [webgl] = useState(supportsWebGL);
   const [unavailable, setUnavailable] = useState(false);
   const onUnavailable = useCallback(() => setUnavailable(true), []);
+  const handleCaptureArrive = useCallback(
+    (info: { owner: Side; piece: Piece; from: { x: number; y: number; size: number } }) => {
+      requestCaptureFlight({
+        owner: info.owner,
+        piece: info.piece,
+        from: info.from,
+        rotate: (info.owner === 'black' ? 180 : 0) + (rotated ? 90 : 0),
+      });
+    },
+    [requestCaptureFlight, rotated],
+  );
   const solid = game.board3d && webgl && !unavailable;
 
   return (
@@ -143,6 +157,7 @@ export function BoardView({
             carrySpeed={game.carrySpeed}
             uniformStep={game.uniformStep}
             onCarryChange={game.setCarrying}
+            onCaptureArrive={handleCaptureArrive}
             onUnavailable={onUnavailable}
           />
         </Suspense>

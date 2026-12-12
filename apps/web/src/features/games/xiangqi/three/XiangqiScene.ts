@@ -25,6 +25,8 @@ export interface SceneOptions {
   onLayout?: (squares: SquareScreen[]) => void;
   /** 小狗开始驮棋子 / 棋子到站时回调，上层据此锁住下一步 */
   onFlightChange?: (running: boolean) => void;
+  /** 吃子落地：被吃的棋子交给页面上的飞行元素，从棋盘飞到战果托盘 */
+  onCaptureArrive?: (info: { capturer: Side; square: Position; piece: Piece }) => void;
 }
 
 const PIECE_RADIUS = 0.42;
@@ -70,6 +72,8 @@ interface Flight {
   capturer: Side;
   /** 被吃掉、还留在原地等吃子棋子落地的棋子 */
   ghost: GhostPiece | null;
+  /** 被吃掉的棋子本身，落地后交给页面飞向托盘 */
+  captured: Piece | null;
 }
 
 /** 被吃掉的棋子：自己的材质（会淡出），落地前一直留在原位 */
@@ -781,6 +785,7 @@ export class XiangqiScene {
       carried,
       capturer: destination.side,
       ghost,
+      captured,
     };
     this.notifyFlight(true);
   }
@@ -804,13 +809,20 @@ export class XiangqiScene {
     return { group, materials: [bodyMaterial, faceMaterial] };
   }
 
-  /** 被吃的棋子飞向吃子一方，原地扩散一圈标记出吃子的位置 */
-  private playCapture(ghost: GhostPiece, at: Position, capturer: Side): void {
-    const start = boardToWorld(at.x, at.y);
-    // 吃子方在哪一侧：红方在 +z、黑方在 -z，被吃的棋子就往那边飞
-    const direction = capturer === 'red' ? 1 : -1;
+  /** 收掉棋盘上的替身：被吃的棋子从此由页面上的飞行元素接手 */
+  private disposeGhost(flight: Flight): void {
+    const ghost = flight.ghost;
+    if (!ghost) return;
+    ghost.group.removeFromParent();
+    for (const material of ghost.materials) material.dispose();
+    flight.ghost = null;
+  }
+
+  /** 吃子的位置扩散一圈，标出是在哪儿吃的 */
+  private playImpact(at: Position): void {
+    const spot = boardToWorld(at.x, at.y);
     const ring = this.createRingMesh(0.24, 0.36, CAPTURE_COLOR, 0.9);
-    ring.position.set(start.x, MARKER_Y + 0.01, start.z);
+    ring.position.set(spot.x, MARKER_Y + 0.01, spot.z);
     this.effectGroup.add(ring);
 
     const effect: SceneEffect = {
@@ -818,19 +830,6 @@ export class XiangqiScene {
       update: (delta) => {
         effect.elapsed += delta;
         const t = Math.min(1, effect.elapsed / CAPTURE_SECONDS);
-        // 先愣一下再飞：刚被吃掉的棋子不会立刻弹走
-        const lift = THREE.MathUtils.clamp((t - 0.16) / 0.84, 0, 1);
-        const eased = lift * lift * (3 - 2 * lift);
-        ghost.group.position.set(
-          start.x,
-          SURFACE_Y + eased * 1.25,
-          start.z + direction * eased * 4.8,
-        );
-        ghost.group.rotation.y = eased * Math.PI * 2.1;
-        ghost.group.scale.setScalar(1 - eased * 0.55);
-        for (const material of ghost.materials) {
-          if (material instanceof THREE.MeshStandardMaterial) material.opacity = 1 - lift;
-        }
         const spread = THREE.MathUtils.clamp(t / 0.6, 0, 1);
         ring.scale.setScalar(1 + spread * 2.6);
         if (ring.material instanceof THREE.MeshBasicMaterial) {
@@ -839,8 +838,6 @@ export class XiangqiScene {
         return t < 1;
       },
       dispose: () => {
-        ghost.group.removeFromParent();
-        for (const material of ghost.materials) material.dispose();
         ring.removeFromParent();
         ring.geometry.dispose();
         if (ring.material instanceof THREE.Material) ring.material.dispose();
@@ -895,11 +892,7 @@ export class XiangqiScene {
     if (flight) {
       this.dropCarried(flight);
       // 还没到站就被取消（悔棋、重开）：被吃的棋子直接收掉
-      if (flight.ghost) {
-        flight.ghost.group.removeFromParent();
-        for (const material of flight.ghost.materials) material.dispose();
-        flight.ghost = null;
-      }
+      this.disposeGhost(flight);
     }
     this.showDestination();
     this.notifyFlight(false);
@@ -932,9 +925,15 @@ export class XiangqiScene {
         this.dropCarried(flight);
         this.showDestination();
         this.notifyFlight(false);
-        if (flight.ghost) {
-          this.playCapture(flight.ghost, flight.to, flight.capturer);
-          flight.ghost = null;
+        if (flight.captured && flight.ghost) {
+          // 被吃的棋子交给页面上的飞行元素，从棋盘飞向战果托盘
+          this.options.onCaptureArrive?.({
+            capturer: flight.capturer,
+            square: flight.to,
+            piece: flight.captured,
+          });
+          this.disposeGhost(flight);
+          this.playImpact(flight.to);
         }
         flight.phase = 'fade';
         flight.elapsed = 0;

@@ -42,6 +42,8 @@ export function CapturedTray({
       style={trayStyle}
       role="group"
       aria-label={`${SIDE_LABELS[owner]}已吃 ${pieces.length} 子`}
+      // 吃子飞行按这个找到落点
+      data-captured-tray={owner}
     >
       {pieces.map((piece, index) => (
         <span
