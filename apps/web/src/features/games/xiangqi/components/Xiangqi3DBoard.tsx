@@ -76,6 +76,9 @@ export function Xiangqi3DBoard({
   // 场景回调里要用最新的投影坐标，用 ref 存一份
   const squaresRef = useRef<SquareScreen[] | null>(null);
   const [squares, setSquares] = useState<SquareScreen[] | null>(null);
+  // 场景里的射线拾取用的是挂载时创建的回调，用 ref 拿到最新的点击处理
+  const squareClickRef = useRef(onSquareClick);
+  squareClickRef.current = onSquareClick;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -86,6 +89,7 @@ export function Xiangqi3DBoard({
       scene = new XiangqiScene(container, {
         reducedMotion,
         onLayout: setSquares,
+        onSquarePick: (position) => squareClickRef.current(position),
         onFlightChange: (running) => carryChangeRef.current?.(running),
         onCaptureArrive: ({ capturer, square, piece }) => {
           const spot = squaresRef.current?.[square.y * BOARD_FILES + square.x];
@@ -172,6 +176,10 @@ export function Xiangqi3DBoard({
     sceneRef.current?.setFlipped(flipped);
   }, [flipped]);
 
+  useEffect(() => {
+    sceneRef.current?.setInteractive(interactive);
+  }, [interactive]);
+
   const positionOf = useCallback(
     (x: number, y: number) => squares?.[y * BOARD_FILES + x] ?? null,
     [squares],
@@ -180,7 +188,7 @@ export function Xiangqi3DBoard({
   return (
     <div ref={containerRef} className="xq-3d relative h-full w-full select-none">
       {squares && (
-        <div className="absolute inset-0">
+        <div className="xq-3d__hits absolute inset-0">
           {board.map((row, y) =>
             row.map((piece, x) => {
               const spot = positionOf(x, y);

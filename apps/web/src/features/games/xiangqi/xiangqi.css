@@ -431,6 +431,11 @@
   --xq-last: rgb(var(--accent));
 }
 
+.xq-3d__hits {
+  /* 鼠标点击一律走画布射线拾取，热区只留给键盘与读屏，避免投影偏差导致点偏 */
+  pointer-events: none;
+}
+
 .xq-3d__hit {
   position: absolute;
   padding: 0;

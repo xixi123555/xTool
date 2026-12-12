@@ -22,6 +22,19 @@ export function boardToWorld(x: number, y: number): WorldPoint {
   return { x: x - HALF_FILES, z: y - HALF_RANKS };
 }
 
+/**
+ * 世界坐标 → 最近的棋盘格交点；离交点超过半格或落在棋盘外返回 null。
+ * 点击棋盘时用它把射线落点换成棋子坐标。
+ */
+export function worldToBoard(x: number, z: number): { x: number; y: number } | null {
+  const gridX = Math.round(x + HALF_FILES);
+  const gridY = Math.round(z + HALF_RANKS);
+  if (gridX < 0 || gridX > 8 || gridY < 0 || gridY > 9) return null;
+  if (Math.abs(x + HALF_FILES - gridX) > 0.5) return null;
+  if (Math.abs(z + HALF_RANKS - gridY) > 0.5) return null;
+  return { x: gridX, y: gridY };
+}
+
 /** 棋子与热区共用的键 */
 export function squareKey(x: number, y: number): string {
   return `${x},${y}`;

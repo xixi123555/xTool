@@ -2,12 +2,12 @@
  * 立体棋盘场景：木板、棋子、落点提示、上一步走向与走子的小狗全部由 three.js 绘制。
  *
  * 对局状态仍由 useXiangqiGame 维护，这里只负责把传入的状态画出来，不碰规则；
- * 点击、键盘与无障碍由上层叠在画布上的热区按钮负责，画布本身不接事件。
+ * 鼠标点击走画布射线拾取（尺寸有偏差也不会点偏），键盘与无障碍仍用叠在上层的热区按钮。
  */
 import * as THREE from 'three';
 
 import type { Board, Move, Piece, PieceKind, Position, Side } from '../types';
-import { boardToWorld, PLATE, squareKey } from './coords';
+import { boardToWorld, PLATE, squareKey, worldToBoard } from './coords';
 import { DOG_CARRY, loadDogModel, type DogModel } from './dog';
 import { createBoardTexture, createContactShadowTexture, createPieceTexture } from './textures';
 
@@ -23,6 +23,8 @@ export interface SceneOptions {
   reducedMotion: boolean;
   /** 尺寸或朝向变化后回调热区位置 */
   onLayout?: (squares: SquareScreen[]) => void;
+  /** 直接在画布上点到了某个十字：热区层只留给键盘，鼠标走射线拾取 */
+  onSquarePick?: (position: { x: number; y: number }) => void;
   /** 小狗开始驮棋子 / 棋子到站时回调，上层据此锁住下一步 */
   onFlightChange?: (running: boolean) => void;
   /** 吃子落地：被吃的棋子交给页面上的飞行元素，从棋盘飞到战果托盘 */
@@ -113,6 +115,10 @@ export class XiangqiScene {
   /** 随朝向整体旋转的一组：木板、棋子、标记与小狗都挂在上面 */
   private readonly boardGroup = new THREE.Group();
   private readonly piecesGroup = new THREE.Group();
+  /** 射线拾取：点棋盘时用它把屏幕坐标换成棋子坐标 */
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointer = new THREE.Vector2();
+  private surfaceMesh: THREE.Mesh | null = null;
   private readonly selectionGroup = new THREE.Group();
   private readonly moveGroup = new THREE.Group();
   private readonly dogGroup = new THREE.Group();
@@ -156,6 +162,7 @@ export class XiangqiScene {
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
     container.appendChild(this.canvas);
+    this.canvas.addEventListener('pointerdown', this.handlePointerDown);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
@@ -198,6 +205,55 @@ export class XiangqiScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height, false);
     this.layout();
+  }
+
+  /**
+   * 画布上的射线拾取：热区是 DOM 按投影摆的，一旦尺寸/DPR 有偏差就会点偏，
+   * 这里直接用摄像头射线打棋子，点到哪颗就是哪颗，不依赖热区。
+   */
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    const callback = this.options.onSquarePick;
+    if (!callback) return;
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this.pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    // 先看有没有点到棋子：棋子是挂在 boardGroup 里的，world 矩阵已经含朝向
+    for (const hit of this.raycaster.intersectObject(this.piecesGroup, true)) {
+      const square = this.squareOf(hit.object);
+      if (square) {
+        callback(square);
+        return;
+      }
+    }
+
+    // 没点到棋子就落在棋盘面上，换算成最近的十字
+    if (!this.surfaceMesh) return;
+    const [surfaceHit] = this.raycaster.intersectObject(this.surfaceMesh, false);
+    if (!surfaceHit) return;
+    const local = this.boardGroup.worldToLocal(surfaceHit.point.clone());
+    const position = worldToBoard(local.x, local.z);
+    if (position) callback(position);
+  };
+
+  /** 顺着父节点找棋子所属的格（点到的可能是棋身、字面或接触阴影） */
+  private squareOf(object: THREE.Object3D): { x: number; y: number } | null {
+    let node: THREE.Object3D | null = object;
+    while (node) {
+      const square = node.userData?.square as { x: number; y: number } | undefined;
+      if (square) return square;
+      node = node.parent;
+    }
+    return null;
+  }
+
+  /** 能不能落子：只影响光标，真正的拦截在业务层 */
+  setInteractive(interactive: boolean): void {
+    this.canvas.style.cursor = interactive ? 'pointer' : 'default';
   }
 
   /** 横向铺满时棋盘跟着转 90°，长边顺着页面较长的一边 */
@@ -339,6 +395,7 @@ export class XiangqiScene {
     this.textures.length = 0;
     this.renderer.dispose();
     // 立刻释放 WebGL 上下文：反复切换立体/平面棋盘时不会把上下文用光
+    this.canvas.removeEventListener('pointerdown', this.handlePointerDown);
     this.renderer.forceContextLoss();
     this.scene.clear();
     this.canvas.remove();
@@ -441,6 +498,7 @@ export class XiangqiScene {
     surface.rotation.x = -Math.PI / 2;
     surface.receiveShadow = true;
     this.boardGroup.add(surface);
+    this.surfaceMesh = surface;
 
     // 木板浮在地面上，用一块只接收阴影的透明平面托住，看起来有空间感
     const shadowCatcher = new THREE.Mesh(
@@ -529,6 +587,7 @@ export class XiangqiScene {
     face.position.y = PIECE_HEIGHT + 0.0015;
 
     const group = new THREE.Group();
+    group.userData.square = { x, y };
     const spot = boardToWorld(x, y);
     group.position.set(spot.x, SURFACE_Y, spot.z);
     const shadow = this.contactShadow();
