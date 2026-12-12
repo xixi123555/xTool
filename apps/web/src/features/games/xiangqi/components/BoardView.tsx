@@ -6,7 +6,15 @@
  * 浏览器建不出 WebGL 或立体棋盘加载失败时自动退回平面棋盘。
  */
 import { Crown } from 'lucide-react';
-import { lazy, Suspense, useCallback, useState, type CSSProperties } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
 import { resultTitle } from '../status';
@@ -32,17 +40,42 @@ interface BoardViewProps {
   rotated?: boolean;
 }
 
-/** 平面棋盘：按未旋转的 9:10 定尺寸，横放时整体转 90° 正好铺满外框 */
+/**
+ * 平面棋盘：按未旋转的 9:10 定尺寸，横放时整体转 90° 正好铺满外框。
+ * 走子后棋子飞 0.3 秒才落格（css 里 .xq-piece--moved 的时长），这段时间同样锁住下一步。
+ */
+const FLAT_FLY_MS = 300;
+
 function FlatBoard({
   game,
   rotated,
   boardWidth,
+  onCarryChange,
 }: {
   game: XiangqiGame;
   rotated: boolean;
   boardWidth?: number;
+  onCarryChange: (running: boolean) => void;
 }) {
   const { snapshot, selected, targets } = game;
+  const ply = snapshot.ply;
+  const plyRef = useRef(ply);
+
+  useEffect(() => {
+    if (ply <= plyRef.current) {
+      plyRef.current = ply;
+      return;
+    }
+    plyRef.current = ply;
+    // 系统要求减少动效时不做飞行动画，也就不需要等
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    onCarryChange(true);
+    const timer = window.setTimeout(() => onCarryChange(false), FLAT_FLY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      onCarryChange(false);
+    };
+  }, [onCarryChange, ply]);
   return (
     <div
       className="absolute left-1/2 top-1/2"
@@ -86,7 +119,16 @@ export function BoardView({
   return (
     <div className={cn('relative', className)} style={frameStyle}>
       {solid ? (
-        <Suspense fallback={<FlatBoard game={game} rotated={rotated} boardWidth={boardWidth} />}>
+        <Suspense
+          fallback={
+            <FlatBoard
+              game={game}
+              rotated={rotated}
+              boardWidth={boardWidth}
+              onCarryChange={game.setCarrying}
+            />
+          }
+        >
           <Xiangqi3DBoard
             board={snapshot.board}
             selected={game.selected}
@@ -99,11 +141,17 @@ export function BoardView({
             ply={snapshot.ply}
             carrySpeed={game.carrySpeed}
             uniformStep={game.uniformStep}
+            onCarryChange={game.setCarrying}
             onUnavailable={onUnavailable}
           />
         </Suspense>
       ) : (
-        <FlatBoard game={game} rotated={rotated} boardWidth={boardWidth} />
+        <FlatBoard
+          game={game}
+          rotated={rotated}
+          boardWidth={boardWidth}
+          onCarryChange={game.setCarrying}
+        />
       )}
 
       {snapshot.status !== 'playing' && (

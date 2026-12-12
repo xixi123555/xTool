@@ -31,6 +31,8 @@ export interface XiangqiGame {
   board3d: boolean;
   carrySpeed: number;
   uniformStep: boolean;
+  /** 走子动画进行中：棋子还没到目标格，不能走下一步 */
+  carrying: boolean;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -48,6 +50,7 @@ export interface XiangqiGame {
   changeBoard3d: (on: boolean) => void;
   changeCarrySpeed: (value: number) => void;
   changeUniformStep: (on: boolean) => void;
+  setCarrying: (running: boolean) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -63,6 +66,7 @@ export function useXiangqiGame(): XiangqiGame {
   const [board3d, setBoard3d] = useState(initial.board3d);
   const [carrySpeed, setCarrySpeed] = useState(initial.carrySpeed);
   const [uniformStep, setUniformStep] = useState(initial.uniformStep);
+  const [carrying, setCarrying] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -74,7 +78,8 @@ export function useXiangqiGame(): XiangqiGame {
     [snapshot.board, selected],
   );
   const humanTurn = mode === 'pvp' || snapshot.turn === humanSide;
-  const interactive = snapshot.status === 'playing' && humanTurn && !thinking;
+  // 小狗还在驮棋子的路上时，双方都不能走下一步，等棋子落格再放行
+  const interactive = snapshot.status === 'playing' && humanTurn && !thinking && !carrying;
   // 人机模式至少要走出一手自己的棋，否则「悔棋」只会让 AI 重开同一手
   const canUndo = moves.length > 0 && (mode === 'pvp' || moves.some((m) => m.source === 'human'));
 
@@ -143,6 +148,7 @@ export function useXiangqiGame(): XiangqiGame {
     setSelected(null);
     setThinking(false);
     setAiNotice(null);
+    setCarrying(false);
   }, []);
 
   const selectSquare = useCallback(
@@ -184,6 +190,7 @@ export function useXiangqiGame(): XiangqiGame {
     setSelected(null);
     setThinking(false);
     setAiNotice(null);
+    setCarrying(false);
   }, [humanSide, mode]);
 
   const changeMode = useCallback(
@@ -278,7 +285,8 @@ export function useXiangqiGame(): XiangqiGame {
 
   // 轮到 AI 时自动走棋：先让 Worker 算候选，再让大模型选一手；失败则本地引擎兜底
   useEffect(() => {
-    const aiTurn = mode === 'ai' && snapshot.status === 'playing' && snapshot.turn !== humanSide;
+    const aiTurn =
+      mode === 'ai' && snapshot.status === 'playing' && snapshot.turn !== humanSide && !carrying;
     if (!aiTurn) {
       setThinking(false);
       return;
@@ -362,6 +370,7 @@ export function useXiangqiGame(): XiangqiGame {
     snapshot.ply,
     snapshot.status,
     snapshot.turn,
+    carrying,
   ]);
 
   return {
@@ -378,6 +387,7 @@ export function useXiangqiGame(): XiangqiGame {
     board3d,
     carrySpeed,
     uniformStep,
+    carrying,
     thinking,
     aiStatus,
     aiNotice,
@@ -395,5 +405,6 @@ export function useXiangqiGame(): XiangqiGame {
     changeBoard3d,
     changeCarrySpeed,
     changeUniformStep,
+    setCarrying,
   };
 }

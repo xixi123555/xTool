@@ -31,6 +31,8 @@ interface Xiangqi3DBoardProps {
   uniformStep: boolean;
   /** WebGL 起不来时通知上层退回平面棋盘 */
   onUnavailable: () => void;
+  /** 小狗开始驮棋子 / 棋子到站：走子动画期间锁住下一步 */
+  onCarryChange?: (running: boolean) => void;
 }
 
 const BOARD_FILES = 9;
@@ -48,6 +50,7 @@ export function Xiangqi3DBoard({
   carrySpeed,
   uniformStep,
   onUnavailable,
+  onCarryChange,
 }: Xiangqi3DBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<XiangqiScene | null>(null);
@@ -55,6 +58,7 @@ export function Xiangqi3DBoard({
   // 速度只影响下一程动画，改设置时不要重放上一手
   const carryRef = useRef(carrySpeed);
   const uniformRef = useRef(uniformStep);
+  const carryChangeRef = useRef(onCarryChange);
   const [squares, setSquares] = useState<SquareScreen[] | null>(null);
 
   useEffect(() => {
@@ -63,7 +67,11 @@ export function Xiangqi3DBoard({
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let scene: XiangqiScene;
     try {
-      scene = new XiangqiScene(container, { reducedMotion, onLayout: setSquares });
+      scene = new XiangqiScene(container, {
+        reducedMotion,
+        onLayout: setSquares,
+        onFlightChange: (running) => carryChangeRef.current?.(running),
+      });
     } catch (error) {
       console.warn('立体棋盘初始化失败，改用平面棋盘', error);
       onUnavailable();
@@ -81,12 +89,18 @@ export function Xiangqi3DBoard({
       observer.disconnect();
       scene.dispose();
       sceneRef.current = null;
+      // 场景销毁时可能正跑到一半，别把下一步一直锁着
+      carryChangeRef.current?.(false);
     };
   }, [onUnavailable]);
 
   useEffect(() => {
     carryRef.current = carrySpeed;
   }, [carrySpeed]);
+
+  useEffect(() => {
+    carryChangeRef.current = onCarryChange;
+  }, [onCarryChange]);
 
   useEffect(() => {
     uniformRef.current = uniformStep;

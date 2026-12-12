@@ -23,6 +23,8 @@ export interface SceneOptions {
   reducedMotion: boolean;
   /** 尺寸或朝向变化后回调热区位置 */
   onLayout?: (squares: SquareScreen[]) => void;
+  /** 小狗开始驮棋子 / 棋子到站时回调，上层据此锁住下一步 */
+  onFlightChange?: (running: boolean) => void;
 }
 
 const PIECE_RADIUS = 0.42;
@@ -107,6 +109,8 @@ export class XiangqiScene {
   private flight: Flight | null = null;
   /** 小狗正带着的落点棋子先藏起来，落地再显示 */
   private hiddenKey: string | null = null;
+  /** 上一次通知给上层的「小狗在跑」状态，避免重复回调 */
+  private flightRunning = false;
   private checkRing: THREE.Mesh | null = null;
   private checkSide: Side | null = null;
   private landscape = false;
@@ -727,6 +731,14 @@ export class XiangqiScene {
     destination.group.visible = false;
 
     this.flight = { from: move.from, to: move.to, elapsed: 0, seconds, phase: 'run', carried };
+    this.notifyFlight(true);
+  }
+
+  /** 只在状态真的变化时通知上层：走子动画期间对方不能走下一步 */
+  private notifyFlight(running: boolean): void {
+    if (this.flightRunning === running) return;
+    this.flightRunning = running;
+    this.options.onFlightChange?.(running);
   }
 
   /** 驮在狗背上的临时棋子：与棋盘上的棋子共用几何和材质，落地摘掉即可 */
@@ -762,6 +774,7 @@ export class XiangqiScene {
     this.flight = null;
     if (flight) this.dropCarried(flight);
     this.showDestination();
+    this.notifyFlight(false);
     if (this.dog) {
       this.dog.group.visible = false;
       this.dog.mixer.stopAllAction();
@@ -787,8 +800,10 @@ export class XiangqiScene {
         from.z + (to.z - from.z) * eased,
       );
       if (t >= 1) {
+        // 棋子已经落到目标格，对方可以走下一步；小狗自己淡出
         this.dropCarried(flight);
         this.showDestination();
+        this.notifyFlight(false);
         flight.phase = 'fade';
         flight.elapsed = 0;
       }
