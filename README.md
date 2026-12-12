@@ -195,6 +195,15 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 - 人机对弈的低 / 中 / 高难度对应不同搜索深度，引擎在 Web Worker 里计算，不阻塞界面。
 - 配置 DeepSeek 密钥后，由大模型从引擎候选着法中选择一手；服务端已有 `ANTHROPIC_API_KEY` 时也可直接用 Claude 应战。未配置或调用失败时自动回退到本地引擎。
 
+## 在线对弈
+
+- 入口：`/games/xiangqi/online`（本机对弈页头的「在线对弈」按钮），也可以直接打开形如 `/games/xiangqi/online?room=ABC123` 的邀请链接进房。
+- 建房的人执红；把 6 位房间码或邀请链接发给对手，对方进来即开局。没有时钟，不限时。
+- 走子由服务端判定合法性并广播：非法手、不是自己回合、终局后的手都会被拒；双方的棋盘、3D 动画、战果托盘与本机对弈完全一致。
+- 悔棋要对方同意：一方请求、另一方在面板里同意或拒绝，同意后按请求方视角退回（对方已经落子就退两手）。和棋同理，认输需要确认。
+- 断线：对方会看到「对方掉线」，90 秒内重连回来接着下，超时判负；刷新页面会按 `?match=` 自动续上。
+- 规则内核放在 `packages/shared/src/xiangqi`，前后端共用同一份实现；对局落库到 MySQL 的 `xiangqi_matches`，服务重启后能恢复进行中的对局。
+
 ## 第三方素材
 
 - `apps/web/src/features/games/xiangqi/three/fox.glb`：走子的小狗，取自 [KhronosGroup/glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox) 的 Fox 示例。模型 PixelMannen（CC0）；骨骼与动画 tomkranis（CC-BY 4.0）；glTF 转换 @AsoboStudio / @scurest（CC-BY 4.0）。
