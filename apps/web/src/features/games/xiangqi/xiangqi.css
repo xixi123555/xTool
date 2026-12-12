@@ -211,7 +211,162 @@
 /* 上一步的棋子从起点快速飞到落点 */
 .xq-piece--moved {
   z-index: 5;
-  animation: xq-fly 0.24s cubic-bezier(0.2, 0.85, 0.3, 1);
+  animation: xq-fly 0.3s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+
+/* 走子时在棋子底下跑过去的小狗：和棋子同一套位移，跑完淡出 */
+.xq-dog {
+  position: absolute;
+  z-index: 6;
+  width: 9.6%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation:
+    xq-fly 0.3s cubic-bezier(0.2, 0.85, 0.3, 1),
+    xq-dog-fade 0.3s ease-in forwards;
+}
+
+.xq-dog__frame {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+
+/* 棋盘整体转了 90° 时把小狗转回来，屏幕上始终站正 */
+.xq-dog__frame--rotated {
+  transform: rotate(-90deg);
+}
+
+.xq-dog__body {
+  position: absolute;
+  left: -35%;
+  top: 100%;
+  width: 170%;
+  transform-origin: 50% 50%;
+}
+
+.xq-dog__art-wrap {
+  display: block;
+  animation: xq-dog-bob 0.15s ease-in-out infinite alternate;
+}
+
+.xq-dog__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.28));
+}
+
+.xq-dog__body-fill {
+  fill: #f6e6cd;
+  stroke: #5b3a1e;
+  stroke-width: 2;
+}
+
+.xq-dog__belly {
+  fill: #fff8ee;
+}
+
+.xq-dog__ear {
+  fill: #d9a05b;
+  stroke: #5b3a1e;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.xq-dog__muzzle {
+  fill: #fff8ee;
+  stroke: #5b3a1e;
+  stroke-width: 1.6;
+}
+
+.xq-dog__nose {
+  fill: #3a2414;
+}
+
+.xq-dog__mouth {
+  fill: none;
+  stroke: #3a2414;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.xq-dog__tongue {
+  fill: #e9828b;
+}
+
+.xq-dog__collar {
+  fill: none;
+  stroke: #c0392b;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.xq-dog__leg {
+  fill: #8a5a2e;
+  stroke: #5b3a1e;
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: xq-dog-leg 0.13s ease-in-out infinite alternate;
+}
+
+.xq-dog__leg:nth-child(even) {
+  animation-delay: -0.065s;
+}
+
+.xq-dog__tail {
+  fill: none;
+  stroke: #8a5a2e;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 100% 60%;
+  animation: xq-dog-wag 0.11s ease-in-out infinite alternate;
+}
+
+@keyframes xq-dog-leg {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes xq-dog-wag {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes xq-dog-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4%);
+  }
+}
+
+@keyframes xq-dog-fade {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .xq-piece--check {
@@ -405,6 +560,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .xq-dog {
+    display: none;
+  }
+
   .xq-piece,
   .xq-target,
   .xq-piece--moved,
