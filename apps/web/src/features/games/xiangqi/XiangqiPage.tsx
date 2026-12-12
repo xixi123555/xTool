@@ -23,7 +23,6 @@ import { playerNames, turnText } from './status';
 import { SIDE_LABELS } from './types';
 import { useFullscreen } from './useFullscreen';
 import { useXiangqiGame } from './useXiangqiGame';
-import './xiangqi.css';
 
 /** 平面棋盘的外框：9:10，随卡片宽度收缩，给上下两条名牌与战果留出位置 */
 const PAGE_FRAME_2D: CSSProperties = {

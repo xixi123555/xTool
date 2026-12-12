@@ -17,6 +17,9 @@ import {
 } from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
+// 棋盘、战果、飞行棋子的样式都在这份文件里，跟着棋盘组件一起加载，
+// 免得只访问在线对弈页时缺样式（热区错位、点击被挡）
+import '../xiangqi.css';
 import type { Piece, Side } from '../types';
 import { useCaptureFlight } from '../captureFlight';
 import { resultTitle } from '../status';
