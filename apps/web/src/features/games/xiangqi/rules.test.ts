@@ -7,6 +7,7 @@ import {
   generateLegalMoves,
   isInCheck,
   legalMovesFrom,
+  isLegalMove,
   kingsFaceEachOther,
   moveId,
 } from './rules';
@@ -172,5 +173,29 @@ describe('中文棋谱', () => {
 
     expect(moveNotation(board, { from: { x: 4, y: 4 }, to: { x: 4, y: 3 } })).toBe('前兵進一');
     expect(moveNotation(board, { from: { x: 4, y: 6 }, to: { x: 4, y: 5 } })).toBe('後兵進一');
+  });
+});
+
+describe('走子合法性（服务端也依赖）', () => {
+  it('斜着走的车不是合法着法', () => {
+    const board = createInitialBoard();
+    expect(isLegalMove(board, { from: { x: 0, y: 9 }, to: { x: 1, y: 8 } })).toBe(false);
+    expect(isLegalMove(board, { from: { x: 0, y: 9 }, to: { x: 1, y: 9 } })).toBe(false);
+  });
+
+  it('正着走的车是合法着法', () => {
+    const board = createInitialBoard();
+    expect(isLegalMove(board, { from: { x: 0, y: 9 }, to: { x: 0, y: 8 } })).toBe(true);
+  });
+
+  it('棋子形状对但走完被将军，也不算合法', () => {
+    // 红帅在中路被黑车照着，红士不能走到不保帅的位置
+    const board = emptyBoard();
+    board[9]![4] = { side: 'red', kind: 'king' };
+    board[0]![4] = { side: 'black', kind: 'king' };
+    board[9]![3] = { side: 'red', kind: 'advisor' };
+    board[0]![0] = { side: 'black', kind: 'rook' };
+    // 车在中路盯着红帅：士只能在中路挡着，走到 3 路就露帅
+    expect(isLegalMove(board, { from: { x: 3, y: 9 }, to: { x: 2, y: 8 } })).toBe(false);
   });
 });

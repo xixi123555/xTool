@@ -92,3 +92,6 @@ export const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; descr
     { value: 'dark', label: '深色', description: '始终使用暗色界面' },
     { value: 'system', label: '跟随系统', description: '根据系统外观自动切换' },
   ];
+
+// 中国象棋内核：前后端共用，服务端据此判定走子合法性
+export * from './xiangqi/index.js';
