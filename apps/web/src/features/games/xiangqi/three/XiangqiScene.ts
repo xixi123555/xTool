@@ -141,6 +141,8 @@ export class XiangqiScene {
   private checkRing: THREE.Mesh | null = null;
   private checkSide: Side | null = null;
   private landscape = false;
+  /** 在线对弈执黑时把棋盘转 180°，让自己的棋子在下方 */
+  private flipped = false;
   private width = 0;
   private height = 0;
   private elapsed = 0;
@@ -202,6 +204,13 @@ export class XiangqiScene {
   setLandscape(landscape: boolean): void {
     if (landscape === this.landscape) return;
     this.landscape = landscape;
+    this.layout();
+  }
+
+  /** 在线对弈执黑：棋盘再转 180°，黑方落到自己这一侧 */
+  setFlipped(flipped: boolean): void {
+    if (flipped === this.flipped) return;
+    this.flipped = flipped;
     this.layout();
   }
 
@@ -645,8 +654,9 @@ export class XiangqiScene {
     if (this.width <= 0 || this.height <= 0) return;
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
-    // 横放时逆时针转 90°，红方落在左边，与平面棋盘的横屏朝向一致
-    this.boardGroup.rotation.y = this.landscape ? -Math.PI / 2 : 0;
+    // 横放时逆时针转 90°，红方落在左边，与平面棋盘的横屏朝向一致；
+    // 执黑时再转 180°，让黑方落在自己这一侧
+    this.boardGroup.rotation.y = (this.landscape ? -Math.PI / 2 : 0) + (this.flipped ? Math.PI : 0);
     this.boardGroup.updateMatrixWorld(true);
     this.fitCamera();
     this.emitLayout();

@@ -23,6 +23,8 @@ interface FullscreenStageProps {
   onExit: () => void;
   onOpenPanel: () => void;
   onRestart: () => void;
+  /** 执黑时棋盘与战果都翻过来，自己的棋子在下方 */
+  flipped?: boolean;
 }
 
 /** 棋盘宽高比：9 列 × 10 行 */
@@ -82,13 +84,24 @@ function BarButton({
   );
 }
 
-export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: FullscreenStageProps) {
+export function FullscreenStage({
+  game,
+  onExit,
+  onOpenPanel,
+  onRestart,
+  flipped = false,
+}: FullscreenStageProps) {
   const { snapshot, moves, mode, humanSide, thinking, aiStatus } = game;
   const viewport = useViewportSize();
   const landscape = viewport.width > viewport.height;
   const [areaRef, area] = useElementSize<HTMLDivElement>();
   const names = playerNames(mode, humanSide, aiStatus);
   const playing = snapshot.status === 'playing';
+  // 纵向时上下的名牌、横向时左右两侧的战果，执黑时整体对调
+  const topSide = flipped ? 'red' : 'black';
+  const bottomSide = flipped ? 'black' : 'red';
+  const leftSide = flipped ? 'black' : 'red';
+  const rightSide = flipped ? 'red' : 'black';
   const captured = useCapturedTrays(moves, game.carrying);
   const clearCaptureFlight = useCaptureFlight((state) => state.clear);
   useEffect(() => {
@@ -127,16 +140,16 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
         {landscape && (
           <>
             <PlayerTag
-              side="red"
-              name={names.red}
-              active={playing && snapshot.turn === 'red'}
-              checked={snapshot.checkSide === 'red'}
+              side={leftSide}
+              name={names[leftSide]}
+              active={playing && snapshot.turn === leftSide}
+              checked={snapshot.checkSide === leftSide}
             />
             <PlayerTag
-              side="black"
-              name={names.black}
-              active={playing && snapshot.turn === 'black'}
-              checked={snapshot.checkSide === 'black'}
+              side={rightSide}
+              name={names[rightSide]}
+              active={playing && snapshot.turn === rightSide}
+              checked={snapshot.checkSide === rightSide}
             />
           </>
         )}
@@ -175,15 +188,15 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
         {!landscape && (
           <div className="flex min-w-0 items-center gap-2">
             <PlayerTag
-              side="black"
-              name={names.black}
-              active={playing && snapshot.turn === 'black'}
-              checked={snapshot.checkSide === 'black'}
+              side={topSide}
+              name={names[topSide]}
+              active={playing && snapshot.turn === topSide}
+              checked={snapshot.checkSide === topSide}
             />
             <CapturedTray
-              owner="black"
-              pieces={captured.black.pieces}
-              pendingIndex={captured.black.pendingIndex}
+              owner={topSide}
+              pieces={captured[topSide].pieces}
+              pendingIndex={captured[topSide].pendingIndex}
               pieceSize={trayPiece}
             />
           </div>
@@ -195,9 +208,9 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
         >
           {landscape && frame && (
             <CapturedTray
-              owner="red"
-              pieces={captured.red.pieces}
-              pendingIndex={captured.red.pendingIndex}
+              owner={leftSide}
+              pieces={captured[leftSide].pieces}
+              pendingIndex={captured[leftSide].pendingIndex}
               pieceSize={trayPiece}
               rotated
               columnHeight={frameHeight}
@@ -210,14 +223,15 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
               frameStyle={frame}
               boardWidth={boardWidth}
               rotated={landscape}
+              flipped={flipped}
               className="flex-none"
             />
           )}
           {landscape && frame && (
             <CapturedTray
-              owner="black"
-              pieces={captured.black.pieces}
-              pendingIndex={captured.black.pendingIndex}
+              owner={rightSide}
+              pieces={captured[rightSide].pieces}
+              pendingIndex={captured[rightSide].pendingIndex}
               pieceSize={trayPiece}
               rotated
               columnHeight={frameHeight}
@@ -227,15 +241,15 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
         {!landscape && (
           <div className="flex min-w-0 items-center gap-2">
             <PlayerTag
-              side="red"
-              name={names.red}
-              active={playing && snapshot.turn === 'red'}
-              checked={snapshot.checkSide === 'red'}
+              side={bottomSide}
+              name={names[bottomSide]}
+              active={playing && snapshot.turn === bottomSide}
+              checked={snapshot.checkSide === bottomSide}
             />
             <CapturedTray
-              owner="red"
-              pieces={captured.red.pieces}
-              pendingIndex={captured.red.pendingIndex}
+              owner={bottomSide}
+              pieces={captured[bottomSide].pieces}
+              pendingIndex={captured[bottomSide].pendingIndex}
               pieceSize={trayPiece}
             />
           </div>

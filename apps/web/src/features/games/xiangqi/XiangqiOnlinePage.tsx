@@ -84,6 +84,10 @@ export function XiangqiOnlinePage() {
   const captured = useCapturedTrays(moves, game.carrying);
   const playing = snapshot.status === 'playing';
   const names = playerNamesOf(view, mySide);
+  // 执黑时整盘翻过来：自己的棋子在下方，对手在对面
+  const flipped = mySide === 'black';
+  const topSide: Side = flipped ? 'red' : 'black';
+  const bottomSide: Side = flipped ? 'black' : 'red';
   const lastRecord = moves.at(-1);
   const opponentSide = mySide === 'red' ? 'black' : 'red';
   const opponentOnline = view?.online[opponentSide] ?? false;
@@ -301,6 +305,7 @@ export function XiangqiOnlinePage() {
             onExit={toggle}
             onOpenPanel={() => setPanelOpen(true)}
             onRestart={() => void game.createMatch()}
+            flipped={flipped}
           />,
           document.body,
         )
@@ -332,15 +337,15 @@ export function XiangqiOnlinePage() {
             <section className="card p-3 sm:p-4">
               <div className="mb-3 flex min-w-0 items-center gap-2">
                 <PlayerTag
-                  side="black"
-                  name={names.black}
-                  active={playing && snapshot.turn === 'black'}
-                  checked={snapshot.checkSide === 'black'}
+                  side={topSide}
+                  name={names[topSide]}
+                  active={playing && snapshot.turn === topSide}
+                  checked={snapshot.checkSide === topSide}
                 />
                 <CapturedTray
-                  owner="black"
-                  pieces={captured.black.pieces}
-                  pendingIndex={captured.black.pendingIndex}
+                  owner={topSide}
+                  pieces={captured[topSide].pieces}
+                  pendingIndex={captured[topSide].pendingIndex}
                   pieceSize={TRAY_PIECE}
                 />
               </div>
@@ -349,38 +354,43 @@ export function XiangqiOnlinePage() {
                 game={game}
                 onRestart={() => void game.createMatch()}
                 frameStyle={game.board3d ? PAGE_FRAME_3D : PAGE_FRAME_2D}
+                flipped={flipped}
                 resultNote={endNote(view, mySide)}
                 showResultUndo={false}
               />
 
               <div className="mt-3 flex min-w-0 items-center gap-2">
                 <PlayerTag
-                  side="red"
-                  name={names.red}
-                  active={playing && snapshot.turn === 'red'}
-                  checked={snapshot.checkSide === 'red'}
+                  side={bottomSide}
+                  name={names[bottomSide]}
+                  active={playing && snapshot.turn === bottomSide}
+                  checked={snapshot.checkSide === bottomSide}
                 />
                 <CapturedTray
-                  owner="red"
-                  pieces={captured.red.pieces}
-                  pendingIndex={captured.red.pendingIndex}
+                  owner={bottomSide}
+                  pieces={captured[bottomSide].pieces}
+                  pendingIndex={captured[bottomSide].pendingIndex}
                   pieceSize={TRAY_PIECE}
                 />
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-subtle">
                 <span role="status" aria-live="polite">
-                  {!view.players[opponentSide]
-                    ? '等对手进房'
-                    : view.status === 'draw'
-                      ? '和棋'
-                      : view.status === 'red-win' || view.status === 'black-win'
-                        ? (view.status === 'red-win' ? 'red' : 'black') === mySide
-                          ? '你赢了'
-                          : '对方赢了'
-                        : snapshot.turn === mySide
-                          ? '轮到你走'
-                          : '等对方走'}
+                  {!game.connected
+                    ? '连接已断开，正在重连…'
+                    : !game.isMember
+                      ? '你现在不是这局的棋手'
+                      : !view.players[opponentSide]
+                        ? '等对手进房'
+                        : view.status === 'draw'
+                          ? '和棋'
+                          : view.status === 'red-win' || view.status === 'black-win'
+                            ? (view.status === 'red-win' ? 'red' : 'black') === mySide
+                              ? '你赢了'
+                              : '对方赢了'
+                            : snapshot.turn === mySide
+                              ? '轮到你走'
+                              : '等对方走'}
                 </span>
                 {view.players[opponentSide] && !opponentOnline && (
                   <>

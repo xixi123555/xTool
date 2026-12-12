@@ -113,6 +113,8 @@ export function attachXiangqiRealtime(io: Server): void {
 
   io.on('connection', (socket) => {
     const user = socket.data.user as SessionUser;
+    // 告诉客户端服务端认定的身份：本地缓存的用户信息可能过期或串号
+    socket.emit('session', { userId: user.id, name: user.name });
 
     /** 确认这份对局属于当前用户 */
     const memberState = (matchId: string): MatchState | null => {

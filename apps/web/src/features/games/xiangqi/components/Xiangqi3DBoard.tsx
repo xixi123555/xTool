@@ -25,6 +25,8 @@ interface Xiangqi3DBoardProps {
   onSquareClick: (position: Position) => void;
   /** 棋盘整体转了 90°，长边顺着页面较长的一边 */
   landscape?: boolean;
+  /** 执黑时棋盘再转 180°，黑方显示在自己这一侧 */
+  flipped?: boolean;
   /** 手数：比上一次多才播走子动画，悔棋与重开直接落位 */
   ply: number;
   /** 走子速度档位（0-100），换算成这一程的秒数 */
@@ -55,6 +57,7 @@ export function Xiangqi3DBoard({
   interactive,
   onSquareClick,
   landscape = false,
+  flipped = false,
   ply,
   carrySpeed,
   uniformStep,
@@ -164,6 +167,10 @@ export function Xiangqi3DBoard({
   useEffect(() => {
     sceneRef.current?.setLandscape(landscape);
   }, [landscape]);
+
+  useEffect(() => {
+    sceneRef.current?.setFlipped(flipped);
+  }, [flipped]);
 
   const positionOf = useCallback(
     (x: number, y: number) => squares?.[y * BOARD_FILES + x] ?? null,

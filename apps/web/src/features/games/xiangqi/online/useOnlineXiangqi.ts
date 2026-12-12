@@ -57,6 +57,8 @@ export interface OnlineGame extends XiangqiGame {
   /** 当前对局；null 表示还在大厅 */
   view: MatchView | null;
   mySide: Side;
+  /** 自己是否坐在这局的某一方；用同一个账号在两个窗口打开时会是 false */
+  isMember: boolean;
   onlinePhase: OnlinePhase;
   connected: boolean;
   notice: string | null;
@@ -90,10 +92,16 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
   // 声音开关随时可能改，用 ref 读，别让 socket 因为改设置重连
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const [myId] = useState(readMyId);
+  const [cachedId] = useState(readMyId);
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  // 服务端认的身份优先：本地缓存的用户信息可能过期或串号
+  const myId = sessionId ?? cachedId;
 
-  // 自己执红还是执黑：拿视图里的玩家和自己比对
+  // 自己执红还是执黑：拿视图里的玩家和自己比对；两边都不是说明这局没有自己的座位
   const mySide: Side = view?.players.black?.id === myId ? 'black' : 'red';
+  const isMember = Boolean(
+    view && (view.players.red.id === myId || view.players.black?.id === myId),
+  );
   const moves = useMemo(() => view?.moves ?? [], [view]);
   // 认输、和棋、掉线判负这些终局从棋谱推不出来，要以服务端给的状态为准
   const snapshot = useMemo(() => {
@@ -167,19 +175,31 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     };
     const onDisconnect = () => setConnected(false);
     const onView = (next: MatchView) => applyView(next);
+    const onSession = (payload: { userId?: number }) => {
+      if (typeof payload?.userId === 'number') setSessionId(payload.userId);
+    };
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('match:view', onView);
+    socket.on('session', onSession);
 
     return () => {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('match:view', onView);
+      socket.off('session', onSession);
       socket.disconnect();
       socketRef.current = null;
     };
   }, [applyView]);
+
+  // 兜底：动画回调万一没回来（切后台、显卡掉帧），最多锁 3 秒就放行
+  useEffect(() => {
+    if (!carrying) return;
+    const timer = window.setTimeout(() => setCarrying(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [carrying]);
 
   // 刷新后先按 URL 里的对局 id 拉一次局面，socket 连上后再 resume
   useEffect(() => {
@@ -300,6 +320,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
   const game: OnlineGame = {
     view,
     mySide,
+    isMember,
     onlinePhase: view ? 'playing' : connected ? 'lobby' : 'connecting',
     connected,
     notice,

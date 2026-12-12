@@ -40,6 +40,8 @@ interface BoardViewProps {
   className?: string;
   /** 棋盘整体顺时针转 90°，楚河汉界变成竖向 */
   rotated?: boolean;
+  /** 执黑时整盘再转 180°，自己的棋子在下方（平面与立体一致） */
+  flipped?: boolean;
   /** 终局说明文字；在线对局按结束原因换一句 */
   resultNote?: string;
   /** 终局浮层是否给「悔棋」按钮；在线对局结束不能再悔 */
@@ -57,11 +59,13 @@ function FlatBoard({
   rotated,
   boardWidth,
   onCarryChange,
+  flipped = false,
 }: {
   game: XiangqiGame;
   rotated: boolean;
   boardWidth?: number;
   onCarryChange: (running: boolean) => void;
+  flipped?: boolean;
 }) {
   const { snapshot, selected, targets } = game;
   const ply = snapshot.ply;
@@ -91,7 +95,7 @@ function FlatBoard({
         height: boardWidth ? undefined : '100%',
         maxWidth: '100%',
         aspectRatio: '9 / 10',
-        transform: cn('translate(-50%, -50%)', rotated && 'rotate(90deg)'),
+        transform: `translate(-50%, -50%) rotate(${(rotated ? 90 : 0) + (flipped ? 180 : 0)}deg)`,
       }}
     >
       <XiangqiBoard
@@ -114,6 +118,7 @@ export function BoardView({
   frameStyle,
   boardWidth,
   rotated = false,
+  flipped = false,
   className = 'mx-auto',
   resultNote,
   showResultUndo = true,
@@ -145,6 +150,7 @@ export function BoardView({
               game={game}
               rotated={rotated}
               boardWidth={boardWidth}
+              flipped={flipped}
               onCarryChange={game.setCarrying}
             />
           }
@@ -159,6 +165,7 @@ export function BoardView({
             interactive={game.interactive}
             onSquareClick={game.selectSquare}
             landscape={rotated}
+            flipped={flipped}
             ply={snapshot.ply}
             carrySpeed={game.carrySpeed}
             uniformStep={game.uniformStep}
@@ -172,6 +179,7 @@ export function BoardView({
           game={game}
           rotated={rotated}
           boardWidth={boardWidth}
+          flipped={flipped}
           onCarryChange={game.setCarrying}
         />
       )}
