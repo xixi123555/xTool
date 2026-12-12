@@ -23,7 +23,9 @@ import type { XiangqiGame } from '../useXiangqiGame';
 import { fetchMatchView } from './api';
 import { connectChessSocket } from './socket';
 
-type AckResult = { ok: true; view: MatchView } | { ok: false; error: MatchErrorCode | 'timeout' };
+type AckResult =
+  | { ok: true; view: MatchView; side?: Side | null }
+  | { ok: false; error: MatchErrorCode | 'timeout' };
 
 const ERROR_TEXT: Record<string, string> = {
   'match-not-found': '没有找到这个对局，房间码可能输错了',
@@ -96,12 +98,14 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
   const [sessionId, setSessionId] = useState<number | null>(null);
   // 服务端认的身份优先：本地缓存的用户信息可能过期或串号
   const myId = sessionId ?? cachedId;
+  // 座位以服务端每次操作的返回为准，重连时也会重新确认
+  const [seat, setSeat] = useState<Side | null>(null);
 
   // 自己执红还是执黑：拿视图里的玩家和自己比对；两边都不是说明这局没有自己的座位
-  const mySide: Side = view?.players.black?.id === myId ? 'black' : 'red';
-  const isMember = Boolean(
-    view && (view.players.red.id === myId || view.players.black?.id === myId),
-  );
+  const mySide: Side = seat ?? (view?.players.black?.id === myId ? 'black' : 'red');
+  const isMember =
+    seat !== null ||
+    Boolean(view && (view.players.red.id === myId || view.players.black?.id === myId));
   const moves = useMemo(() => view?.moves ?? [], [view]);
   // 认输、和棋、掉线判负这些终局从棋谱推不出来，要以服务端给的状态为准
   const snapshot = useMemo(() => {
@@ -161,8 +165,10 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
 
     const resume = (matchId: string) => {
       void emitWithAck(socket, 'match:resume', { matchId }).then((result) => {
-        if (result.ok) applyView(result.view);
-        else {
+        if (result.ok) {
+          setSeat(result.side ?? null);
+          applyView(result.view);
+        } else {
           matchIdRef.current = null;
           setNotice(messageOf(result.error));
         }
@@ -225,8 +231,10 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
       setBusy(true);
       const result = await emitWithAck(socket, event, { matchId, ...payload });
       setBusy(false);
-      if (result.ok) applyView(result.view);
-      else setNotice(messageOf(result.error));
+      if (result.ok) {
+        setSeat(result.side ?? null);
+        applyView(result.view);
+      } else setNotice(messageOf(result.error));
     },
     [applyView],
   );
@@ -244,6 +252,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
       setNotice(messageOf(result.error));
       return;
     }
+    setSeat(result.side ?? null);
     applyView(result.view);
     const url = new URL(window.location.href);
     url.searchParams.set('match', result.view.id);
@@ -266,6 +275,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
         setNotice(messageOf(result.error));
         return;
       }
+      setSeat(result.side ?? null);
       applyView(result.view);
       const url = new URL(window.location.href);
       url.searchParams.set('match', result.view.id);
@@ -276,6 +286,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
 
   const leaveMatch = useCallback(() => {
     matchIdRef.current = null;
+    setSeat(null);
     setView(null);
     setSelected(null);
     setCarrying(false);

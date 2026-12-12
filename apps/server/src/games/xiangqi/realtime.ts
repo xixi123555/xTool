@@ -12,6 +12,7 @@ import {
   type MatchState,
   type MatchView,
   type Move,
+  type Side,
 } from '@xtool/shared';
 
 import { User } from '../../models/User.js';
@@ -30,7 +31,13 @@ interface SessionUser {
 }
 
 type Ack<T> = (result: T) => void;
-type ActionResult = { ok: true; view: MatchView } | { ok: false; error: MatchErrorCode };
+type ActionResult =
+  { ok: true; view: MatchView; side: Side | null } | { ok: false; error: MatchErrorCode };
+
+/** 这个连接坐哪一边：以服务端记录为准，客户端不再自己猜 */
+function seatOf(state: MatchState, userId: number): Side | null {
+  return sideOf(state, userId);
+}
 
 /** 每个对局里各方的 socket 集合：判断谁在线、掉线宽限用 */
 const presence = new Map<string, { red: Set<string>; black: Set<string> }>();
@@ -128,7 +135,7 @@ export function attachXiangqiRealtime(io: Server): void {
       joinRoom(socket, state);
       const view = viewOf(state, onlineOf(state));
       socket.emit('match:view', view);
-      ack?.({ ok: true, view });
+      ack?.({ ok: true, view, side: 'red' });
     });
 
     socket.on(
@@ -146,7 +153,11 @@ export function attachXiangqiRealtime(io: Server): void {
         }
         joinRoom(socket, result.state);
         broadcast(result.state);
-        ack?.({ ok: true, view: viewOf(result.state, onlineOf(result.state)) });
+        ack?.({
+          ok: true,
+          view: viewOf(result.state, onlineOf(result.state)),
+          side: seatOf(result.state, user.id),
+        });
       },
     );
 
@@ -160,7 +171,7 @@ export function attachXiangqiRealtime(io: Server): void {
         }
         joinRoom(socket, state);
         broadcast(state);
-        ack?.({ ok: true, view: viewOf(state, onlineOf(state)) });
+        ack?.({ ok: true, view: viewOf(state, onlineOf(state)), side: seatOf(state, user.id) });
       },
     );
 
@@ -178,7 +189,11 @@ export function attachXiangqiRealtime(io: Server): void {
           return;
         }
         broadcast(result.state);
-        ack?.({ ok: true, view: viewOf(result.state, onlineOf(result.state)) });
+        ack?.({
+          ok: true,
+          view: viewOf(result.state, onlineOf(result.state)),
+          side: seatOf(result.state, user.id),
+        });
       },
     );
 
@@ -198,7 +213,11 @@ export function attachXiangqiRealtime(io: Server): void {
           return;
         }
         broadcast(result.state);
-        ack?.({ ok: true, view: viewOf(result.state, onlineOf(result.state)) });
+        ack?.({
+          ok: true,
+          view: viewOf(result.state, onlineOf(result.state)),
+          side: seatOf(result.state, user.id),
+        });
       });
     };
 
@@ -222,7 +241,11 @@ export function attachXiangqiRealtime(io: Server): void {
           return;
         }
         broadcast(result.state);
-        ack?.({ ok: true, view: viewOf(result.state, onlineOf(result.state)) });
+        ack?.({
+          ok: true,
+          view: viewOf(result.state, onlineOf(result.state)),
+          side: seatOf(result.state, user.id),
+        });
       },
     );
 
@@ -240,7 +263,11 @@ export function attachXiangqiRealtime(io: Server): void {
           return;
         }
         broadcast(result.state);
-        ack?.({ ok: true, view: viewOf(result.state, onlineOf(result.state)) });
+        ack?.({
+          ok: true,
+          view: viewOf(result.state, onlineOf(result.state)),
+          side: seatOf(result.state, user.id),
+        });
       },
     );
 
