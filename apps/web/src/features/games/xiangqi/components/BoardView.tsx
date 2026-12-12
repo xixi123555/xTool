@@ -98,6 +98,7 @@ export function BoardView({
             landscape={rotated}
             ply={snapshot.ply}
             carrySpeed={game.carrySpeed}
+            uniformStep={game.uniformStep}
             onUnavailable={onUnavailable}
           />
         </Suspense>

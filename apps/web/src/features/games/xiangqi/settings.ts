@@ -19,6 +19,8 @@ export interface GameSettings {
   board3d: boolean;
   /** 走子速度档位：0 最慢、100 最快、50 是原来的手感 */
   carrySpeed: number;
+  /** 每格用时是否相同：开启后走两格用的时间是走一格的两倍，默认关闭 */
+  uniformStep: boolean;
 }
 
 export const SETTINGS_KEY = 'xtool_xiangqi_settings';
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   voiceCue: true,
   board3d: true,
   carrySpeed: 50,
+  uniformStep: false,
 };
 
 /** localStorage 的最小能力面，测试用内存对象顶替 */
@@ -76,6 +79,8 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
         typeof parsed.carrySpeed === 'number' && Number.isFinite(parsed.carrySpeed)
           ? Math.min(100, Math.max(0, Math.round(parsed.carrySpeed)))
           : DEFAULT_SETTINGS.carrySpeed,
+      uniformStep:
+        typeof parsed.uniformStep === 'boolean' ? parsed.uniformStep : DEFAULT_SETTINGS.uniformStep,
     };
   } catch {
     // 存档损坏时不阻断对局，直接用默认值
@@ -91,10 +96,12 @@ const CARRY_SECONDS_AT_BASE = 0.36;
  *
  * 用 2 的指数曲线：档位每差 28 速度翻一倍，0 档约 1.2 秒、100 档约 0.1 秒，
  * 中间段手感均匀，不会出现调两格跨度就翻倍的情况。
+ * steps 是这一程的距离（格），默认按一格算；开启「每格用时相同」时按实际距离放大。
  */
-export function carrySeconds(carrySpeed: number): number {
+export function carrySeconds(carrySpeed: number, steps = 1): number {
   const level = Number.isFinite(carrySpeed) ? Math.min(100, Math.max(0, carrySpeed)) : 50;
-  return CARRY_SECONDS_AT_BASE * 2 ** ((50 - level) / 28);
+  const distance = Number.isFinite(steps) && steps > 0 ? steps : 1;
+  return CARRY_SECONDS_AT_BASE * 2 ** ((50 - level) / 28) * distance;
 }
 
 export function saveSettings(

@@ -30,6 +30,7 @@ export interface XiangqiGame {
   voiceCue: boolean;
   board3d: boolean;
   carrySpeed: number;
+  uniformStep: boolean;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -46,6 +47,7 @@ export interface XiangqiGame {
   changeVoiceCue: (on: boolean) => void;
   changeBoard3d: (on: boolean) => void;
   changeCarrySpeed: (value: number) => void;
+  changeUniformStep: (on: boolean) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -60,6 +62,7 @@ export function useXiangqiGame(): XiangqiGame {
   const [voiceCue, setVoiceCue] = useState(initial.voiceCue);
   const [board3d, setBoard3d] = useState(initial.board3d);
   const [carrySpeed, setCarrySpeed] = useState(initial.carrySpeed);
+  const [uniformStep, setUniformStep] = useState(initial.uniformStep);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -85,8 +88,19 @@ export function useXiangqiGame(): XiangqiGame {
       voiceCue,
       board3d,
       carrySpeed,
+      uniformStep,
     });
-  }, [mode, difficulty, humanSide, moveSound, ambience, voiceCue, board3d, carrySpeed]);
+  }, [
+    mode,
+    difficulty,
+    humanSide,
+    moveSound,
+    ambience,
+    voiceCue,
+    board3d,
+    carrySpeed,
+    uniformStep,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -234,6 +248,10 @@ export function useXiangqiGame(): XiangqiGame {
     setCarrySpeed(Math.min(100, Math.max(0, Math.round(value))));
   }, []);
 
+  const changeUniformStep = useCallback((on: boolean) => {
+    setUniformStep(on);
+  }, []);
+
   // 只有新增一手时响，悔棋与重开不响
   const soundedCount = useRef(0);
   useEffect(() => {
@@ -359,6 +377,7 @@ export function useXiangqiGame(): XiangqiGame {
     voiceCue,
     board3d,
     carrySpeed,
+    uniformStep,
     thinking,
     aiStatus,
     aiNotice,
@@ -375,5 +394,6 @@ export function useXiangqiGame(): XiangqiGame {
     changeVoiceCue,
     changeBoard3d,
     changeCarrySpeed,
+    changeUniformStep,
   };
 }

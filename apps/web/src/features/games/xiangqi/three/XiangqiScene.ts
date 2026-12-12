@@ -714,9 +714,12 @@ export class XiangqiScene {
     dog.group.visible = true;
     for (const material of dog.materials) material.opacity = 1;
     dog.mixer.stopAllAction();
-    const action = seconds > 0.7 ? dog.walk : dog.run;
+    // 按「每格用时」选步态与播放速率：走两格的时长翻倍，但节奏和走一格时一样
+    const cells = Math.max(1, Math.hypot(to.x - from.x, to.z - from.z));
+    const pace = seconds / cells;
+    const action = pace > 0.7 ? dog.walk : dog.run;
     action.reset();
-    action.timeScale = THREE.MathUtils.clamp((0.36 / seconds) * 1.8, 0.7, 3.2);
+    action.timeScale = THREE.MathUtils.clamp((0.36 / pace) * 1.8, 0.7, 3.2);
     action.play();
 
     const carried = this.createCarriedPiece(destination.side, destination.kind, dog);

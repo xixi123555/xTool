@@ -69,6 +69,24 @@ describe('对局设置', () => {
     expect(carrySeconds(25)).toBeGreaterThan(carrySeconds(50));
   });
 
+  it('每格用时相同时，走两格的时间是一格的两倍', () => {
+    expect(carrySeconds(50, 2)).toBeCloseTo(carrySeconds(50, 1) * 2);
+    expect(carrySeconds(50, Math.SQRT2)).toBeCloseTo(carrySeconds(50, 1) * Math.SQRT2);
+    // 距离非法时按一格算
+    expect(carrySeconds(50, 0)).toBeCloseTo(carrySeconds(50, 1));
+    expect(carrySeconds(50, Number.NaN)).toBeCloseTo(carrySeconds(50, 1));
+  });
+
+  it('每格用时是否相同的开关默认关闭、能存能读', () => {
+    expect(readSettings(memoryStore()).uniformStep).toBe(false);
+    const store = memoryStore();
+    saveSettings({ ...DEFAULT_SETTINGS, uniformStep: true }, store);
+    expect(readSettings(store).uniformStep).toBe(true);
+    expect(readSettings(memoryStore(JSON.stringify({ uniformStep: 'yes' }))).uniformStep).toBe(
+      false,
+    );
+  });
+
   it('非法档位按基准处理', () => {
     expect(carrySeconds(Number.NaN)).toBeCloseTo(0.36);
     expect(carrySeconds(200)).toBeCloseTo(carrySeconds(100));

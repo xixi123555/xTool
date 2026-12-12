@@ -27,6 +27,8 @@ interface Xiangqi3DBoardProps {
   ply: number;
   /** 走子速度档位（0-100），换算成这一程的秒数 */
   carrySpeed: number;
+  /** 每格用时是否相同：开启后按走子距离放大时长 */
+  uniformStep: boolean;
   /** WebGL 起不来时通知上层退回平面棋盘 */
   onUnavailable: () => void;
 }
@@ -44,6 +46,7 @@ export function Xiangqi3DBoard({
   landscape = false,
   ply,
   carrySpeed,
+  uniformStep,
   onUnavailable,
 }: Xiangqi3DBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -51,6 +54,7 @@ export function Xiangqi3DBoard({
   const plyRef = useRef(ply);
   // 速度只影响下一程动画，改设置时不要重放上一手
   const carryRef = useRef(carrySpeed);
+  const uniformRef = useRef(uniformStep);
   const [squares, setSquares] = useState<SquareScreen[] | null>(null);
 
   useEffect(() => {
@@ -85,6 +89,10 @@ export function Xiangqi3DBoard({
   }, [carrySpeed]);
 
   useEffect(() => {
+    uniformRef.current = uniformStep;
+  }, [uniformStep]);
+
+  useEffect(() => {
     sceneRef.current?.setBoard(board);
   }, [board]);
 
@@ -95,7 +103,12 @@ export function Xiangqi3DBoard({
   useEffect(() => {
     const animate = ply > plyRef.current;
     plyRef.current = ply;
-    sceneRef.current?.setLastMove(lastMove, animate, carrySeconds(carryRef.current));
+    // 每格用时相同：走两格就是两倍时长；否则这一手固定时长
+    const steps = lastMove
+      ? Math.hypot(lastMove.to.x - lastMove.from.x, lastMove.to.y - lastMove.from.y)
+      : 1;
+    const seconds = carrySeconds(carryRef.current, uniformRef.current ? steps : 1);
+    sceneRef.current?.setLastMove(lastMove, animate, seconds);
   }, [lastMove, ply]);
 
   useEffect(() => {

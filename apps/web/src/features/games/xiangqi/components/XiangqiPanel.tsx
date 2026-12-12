@@ -244,7 +244,16 @@ export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
           )}
 
           <ToggleRow label="立体棋盘" on={game.board3d} onChange={game.changeBoard3d} />
-          {game.board3d && <SpeedRow value={game.carrySpeed} onChange={game.changeCarrySpeed} />}
+          {game.board3d && (
+            <>
+              <SpeedRow value={game.carrySpeed} onChange={game.changeCarrySpeed} />
+              <ToggleRow
+                label="每格用时相同"
+                on={game.uniformStep}
+                onChange={game.changeUniformStep}
+              />
+            </>
+          )}
 
           <div className="space-y-3 border-t border-line pt-4">
             <ToggleRow label="走子音效" on={game.moveSound} onChange={game.changeMoveSound} />
