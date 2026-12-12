@@ -5,6 +5,7 @@
  */
 import { Maximize2, Settings2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 
 import { confirm } from '../../../shared/store/feedback';
@@ -40,6 +41,7 @@ const PAGE_FRAME_3D: CSSProperties = {
 const TRAY_PIECE = 28;
 
 export function XiangqiPage() {
+  const navigate = useNavigate();
   const game = useXiangqiGame();
   const { snapshot, moves, selected, targets, mode, humanSide, thinking, aiStatus } = game;
   const [panelOpen, setPanelOpen] = useState(false);
@@ -97,6 +99,13 @@ export function XiangqiPage() {
               description="双人对弈，或与 AI 过招。"
               actions={
                 <>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => navigate('/games/xiangqi/online')}
+                  >
+                    在线对弈
+                  </button>
                   <button type="button" className="btn-secondary" onClick={toggle}>
                     <Maximize2 className="h-4 w-4" aria-hidden="true" />
                     全屏

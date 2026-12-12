@@ -21,9 +21,11 @@ export default defineConfig({
     port: 5199,
     strictPort: true,
     proxy: {
+      // 在线对弈的 socket.io 也走这个前缀，所以要开 ws
       '/api': {
         target: 'http://localhost:5198',
         changeOrigin: true,
+        ws: true,
       },
       '/chatServer': {
         target: 'http://localhost:5298',

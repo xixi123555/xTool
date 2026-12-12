@@ -40,6 +40,10 @@ interface BoardViewProps {
   className?: string;
   /** 棋盘整体顺时针转 90°，楚河汉界变成竖向 */
   rotated?: boolean;
+  /** 终局说明文字；在线对局按结束原因换一句 */
+  resultNote?: string;
+  /** 终局浮层是否给「悔棋」按钮；在线对局结束不能再悔 */
+  showResultUndo?: boolean;
 }
 
 /**
@@ -111,6 +115,8 @@ export function BoardView({
   boardWidth,
   rotated = false,
   className = 'mx-auto',
+  resultNote,
+  showResultUndo = true,
 }: BoardViewProps) {
   const { snapshot, mode, humanSide } = game;
   const requestCaptureFlight = useCaptureFlight((state) => state.request);
@@ -185,14 +191,17 @@ export function BoardView({
               {resultTitle(snapshot.status, mode, humanSide)}
             </p>
             <p className="mt-1 text-xs text-subtle">
-              {snapshot.status === 'draw'
-                ? '同一局面出现三次，本局作和。'
-                : '对局结束，可以再来一局。'}
+              {resultNote ??
+                (snapshot.status === 'draw'
+                  ? '同一局面出现三次，本局作和。'
+                  : '对局结束，可以再来一局。')}
             </p>
             <div className="mt-4 flex gap-2">
-              <button type="button" className="btn-secondary flex-1" onClick={game.undo}>
-                悔棋
-              </button>
+              {showResultUndo && (
+                <button type="button" className="btn-secondary flex-1" onClick={game.undo}>
+                  悔棋
+                </button>
+              )}
               <button type="button" className="btn-primary flex-1" onClick={onRestart}>
                 再来一局
               </button>

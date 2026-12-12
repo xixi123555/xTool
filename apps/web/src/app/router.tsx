@@ -58,6 +58,11 @@ const XiangqiPage = lazy(() =>
     default: module.XiangqiPage,
   })),
 );
+const XiangqiOnlinePage = lazy(() =>
+  import('../features/games/xiangqi/XiangqiOnlinePage').then((module) => ({
+    default: module.XiangqiOnlinePage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import('../features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
@@ -85,6 +90,7 @@ export function AppRouter() {
             <Route path="/tools/video" element={<VideoPage />} />
             <Route path="/tools/stock" element={<StockPage />} />
             <Route path="/games/xiangqi" element={<XiangqiPage />} />
+            <Route path="/games/xiangqi/online" element={<XiangqiOnlinePage />} />
 
             <Route element={<RequireMember />}>
               <Route path="/ai/knowledge" element={<KnowledgePage />} />
