@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   SETTINGS_KEY,
+  carrySeconds,
   readSettings,
   saveSettings,
   type SettingsStore,
@@ -49,6 +50,28 @@ describe('对局设置', () => {
     const store = memoryStore();
     saveSettings({ ...DEFAULT_SETTINGS, board3d: false }, store);
     expect(readSettings(store).board3d).toBe(false);
+  });
+
+  it('走子速度默认 50，越界或非数字时回落到默认值', () => {
+    expect(readSettings(memoryStore()).carrySpeed).toBe(50);
+    expect(readSettings(memoryStore(JSON.stringify({ carrySpeed: 180 }))).carrySpeed).toBe(100);
+    expect(readSettings(memoryStore(JSON.stringify({ carrySpeed: -20 }))).carrySpeed).toBe(0);
+    expect(readSettings(memoryStore(JSON.stringify({ carrySpeed: 'fast' }))).carrySpeed).toBe(50);
+  });
+
+  it('速度档位换算成时长：50 是基准，越大越快', () => {
+    expect(carrySeconds(50)).toBeCloseTo(0.36);
+    const fast = carrySeconds(100);
+    const slow = carrySeconds(0);
+    expect(fast).toBeLessThan(0.2);
+    expect(slow).toBeGreaterThan(1);
+    expect(carrySeconds(75)).toBeLessThan(carrySeconds(50));
+    expect(carrySeconds(25)).toBeGreaterThan(carrySeconds(50));
+  });
+
+  it('非法档位按基准处理', () => {
+    expect(carrySeconds(Number.NaN)).toBeCloseTo(0.36);
+    expect(carrySeconds(200)).toBeCloseTo(carrySeconds(100));
   });
 
   it('旧存档里的 checkVoice 改名后仍按原值读回', () => {

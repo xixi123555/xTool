@@ -23,11 +23,17 @@ import { useFullscreen } from './useFullscreen';
 import { useXiangqiGame } from './useXiangqiGame';
 import './xiangqi.css';
 
-/** 普通页面下棋盘外框：随卡片宽度收缩，同时给上下两条名牌与战果留出位置 */
-const PAGE_FRAME: CSSProperties = {
+/** 平面棋盘的外框：9:10，随卡片宽度收缩，给上下两条名牌与战果留出位置 */
+const PAGE_FRAME_2D: CSSProperties = {
   width: '100%',
   maxWidth: 'min(600px, calc(62vh - 56px))',
   aspectRatio: '9 / 10',
+};
+/** 立体棋盘斜看着更宽矮，外框按投影比例放宽，棋盘能占满卡片宽度 */
+const PAGE_FRAME_3D: CSSProperties = {
+  width: '100%',
+  maxWidth: 'min(640px, calc(62vh * 1.15))',
+  aspectRatio: '1.15',
 };
 /** 普通页面的战果棋子直径 */
 const TRAY_PIECE = 28;
@@ -113,7 +119,11 @@ export function XiangqiPage() {
                 <CapturedTray owner="black" pieces={captured.black} pieceSize={TRAY_PIECE} />
               </div>
 
-              <BoardView game={game} onRestart={handleRestart} frameStyle={PAGE_FRAME} />
+              <BoardView
+                game={game}
+                onRestart={handleRestart}
+                frameStyle={game.board3d ? PAGE_FRAME_3D : PAGE_FRAME_2D}
+              />
 
               {/* 红方在下：名牌后面是红方已经吃掉的棋子 */}
               <div className="mt-3 flex min-w-0 items-center gap-2">

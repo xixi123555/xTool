@@ -29,6 +29,7 @@ export interface XiangqiGame {
   ambience: boolean;
   voiceCue: boolean;
   board3d: boolean;
+  carrySpeed: number;
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
@@ -44,6 +45,7 @@ export interface XiangqiGame {
   changeAmbience: (on: boolean) => void;
   changeVoiceCue: (on: boolean) => void;
   changeBoard3d: (on: boolean) => void;
+  changeCarrySpeed: (value: number) => void;
 }
 
 export function useXiangqiGame(): XiangqiGame {
@@ -57,6 +59,7 @@ export function useXiangqiGame(): XiangqiGame {
   const [ambience, setAmbience] = useState(initial.ambience);
   const [voiceCue, setVoiceCue] = useState(initial.voiceCue);
   const [board3d, setBoard3d] = useState(initial.board3d);
+  const [carrySpeed, setCarrySpeed] = useState(initial.carrySpeed);
   const [thinking, setThinking] = useState(false);
   const [aiStatus, setAiStatus] = useState<ChessAiStatus | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
@@ -73,8 +76,17 @@ export function useXiangqiGame(): XiangqiGame {
   const canUndo = moves.length > 0 && (mode === 'pvp' || moves.some((m) => m.source === 'human'));
 
   useEffect(() => {
-    saveSettings({ mode, difficulty, humanSide, moveSound, ambience, voiceCue, board3d });
-  }, [mode, difficulty, humanSide, moveSound, ambience, voiceCue, board3d]);
+    saveSettings({
+      mode,
+      difficulty,
+      humanSide,
+      moveSound,
+      ambience,
+      voiceCue,
+      board3d,
+      carrySpeed,
+    });
+  }, [mode, difficulty, humanSide, moveSound, ambience, voiceCue, board3d, carrySpeed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,6 +230,10 @@ export function useXiangqiGame(): XiangqiGame {
     setBoard3d(on);
   }, []);
 
+  const changeCarrySpeed = useCallback((value: number) => {
+    setCarrySpeed(Math.min(100, Math.max(0, Math.round(value))));
+  }, []);
+
   // 只有新增一手时响，悔棋与重开不响
   const soundedCount = useRef(0);
   useEffect(() => {
@@ -342,6 +358,7 @@ export function useXiangqiGame(): XiangqiGame {
     ambience,
     voiceCue,
     board3d,
+    carrySpeed,
     thinking,
     aiStatus,
     aiNotice,
@@ -357,5 +374,6 @@ export function useXiangqiGame(): XiangqiGame {
     changeAmbience,
     changeVoiceCue,
     changeBoard3d,
+    changeCarrySpeed,
   };
 }

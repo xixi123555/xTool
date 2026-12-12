@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
 import { PIECE_LABELS, pieceAt } from '../board';
+import { carrySeconds } from '../settings';
 import type { Board, Move, Position, Side } from '../types';
 import { SIDE_LABELS } from '../types';
 import { XiangqiScene, type SquareScreen } from '../three/XiangqiScene';
@@ -24,6 +25,8 @@ interface Xiangqi3DBoardProps {
   landscape?: boolean;
   /** 手数：比上一次多才播走子动画，悔棋与重开直接落位 */
   ply: number;
+  /** 走子速度档位（0-100），换算成这一程的秒数 */
+  carrySpeed: number;
   /** WebGL 起不来时通知上层退回平面棋盘 */
   onUnavailable: () => void;
 }
@@ -40,11 +43,14 @@ export function Xiangqi3DBoard({
   onSquareClick,
   landscape = false,
   ply,
+  carrySpeed,
   onUnavailable,
 }: Xiangqi3DBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<XiangqiScene | null>(null);
   const plyRef = useRef(ply);
+  // 速度只影响下一程动画，改设置时不要重放上一手
+  const carryRef = useRef(carrySpeed);
   const [squares, setSquares] = useState<SquareScreen[] | null>(null);
 
   useEffect(() => {
@@ -75,6 +81,10 @@ export function Xiangqi3DBoard({
   }, [onUnavailable]);
 
   useEffect(() => {
+    carryRef.current = carrySpeed;
+  }, [carrySpeed]);
+
+  useEffect(() => {
     sceneRef.current?.setBoard(board);
   }, [board]);
 
@@ -85,7 +95,7 @@ export function Xiangqi3DBoard({
   useEffect(() => {
     const animate = ply > plyRef.current;
     plyRef.current = ply;
-    sceneRef.current?.setLastMove(lastMove, animate);
+    sceneRef.current?.setLastMove(lastMove, animate, carrySeconds(carryRef.current));
   }, [lastMove, ply]);
 
   useEffect(() => {

@@ -47,7 +47,10 @@ function FlatBoard({
     <div
       className="absolute left-1/2 top-1/2"
       style={{
-        width: boardWidth ?? '100%',
+        // 不给宽度时按外框高度适配（立体棋盘的外框更宽，平面棋盘不会溢出）
+        width: boardWidth,
+        height: boardWidth ? undefined : '100%',
+        maxWidth: '100%',
         aspectRatio: '9 / 10',
         transform: cn('translate(-50%, -50%)', rotated && 'rotate(90deg)'),
       }}
@@ -94,6 +97,7 @@ export function BoardView({
             onSquareClick={game.selectSquare}
             landscape={rotated}
             ply={snapshot.ply}
+            carrySpeed={game.carrySpeed}
             onUnavailable={onUnavailable}
           />
         </Suspense>

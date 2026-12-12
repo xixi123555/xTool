@@ -113,29 +113,32 @@ export function createBoardTexture(): THREE.CanvasTexture {
   context.stroke();
   context.globalAlpha = 0.9;
 
-  // 格线：十条横线贯通，九条竖线在楚河汉界处断开（边线贯通）
-  context.lineWidth = unit(0.025);
-  context.strokeStyle = WOOD.line;
+  // 格线：先在右下描一遍浅色高光，再压深色线，像是刻进木头里的凹槽
+  const carve = (x1: number, y1: number, x2: number, y2: number) => {
+    context.strokeStyle = 'rgb(255 246 224 / 0.55)';
+    context.lineWidth = unit(0.032);
+    context.beginPath();
+    context.moveTo(x1 + 1.8, y1 + 1.8);
+    context.lineTo(x2 + 1.8, y2 + 1.8);
+    context.stroke();
+    context.strokeStyle = WOOD.line;
+    context.lineWidth = unit(0.025);
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+  };
+
+  // 十条横线贯通，九条竖线在楚河汉界处断开（边线贯通）
   for (let row = 0; row <= 9; row += 1) {
     const z = py(row - 4.5);
-    context.beginPath();
-    context.moveTo(px(-4), z);
-    context.lineTo(px(4), z);
-    context.stroke();
+    carve(px(-4), z, px(4), z);
   }
   for (let file = 0; file <= 8; file += 1) {
     const x = px(file - 4);
     const edge = file === 0 || file === 8;
-    context.beginPath();
-    context.moveTo(x, py(-4.5));
-    context.lineTo(x, edge ? py(4.5) : py(-0.5));
-    context.stroke();
-    if (!edge) {
-      context.beginPath();
-      context.moveTo(x, py(0.5));
-      context.lineTo(x, py(4.5));
-      context.stroke();
-    }
+    carve(x, py(-4.5), x, edge ? py(4.5) : py(-0.5));
+    if (!edge) carve(x, py(0.5), x, py(4.5));
   }
 
   // 九宫斜线
@@ -146,10 +149,7 @@ export function createBoardTexture(): THREE.CanvasTexture {
     [1, 2.5, -1, 4.5],
   ];
   for (const [x1, z1, x2, z2] of palaces) {
-    context.beginPath();
-    context.moveTo(px(x1), py(z1));
-    context.lineTo(px(x2), py(z2));
-    context.stroke();
+    carve(px(x1), py(z1), px(x2), py(z2));
   }
 
   // 炮位与兵位的小折角
@@ -244,6 +244,30 @@ export function createPieceTexture(side: Side, kind: PieceKind): THREE.CanvasTex
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 棋子下面的接触阴影：一张 Radial 渐变，让棋子看起来压在木板上 */
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const { canvas, context } = createCanvas(size, size);
+  const center = size / 2;
+  const gradient = context.createRadialGradient(
+    center,
+    center,
+    size * 0.04,
+    center,
+    center,
+    size * 0.5,
+  );
+  gradient.addColorStop(0, 'rgb(58 32 10 / 0.55)');
+  gradient.addColorStop(0.5, 'rgb(58 32 10 / 0.3)');
+  gradient.addColorStop(1, 'rgb(58 32 10 / 0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
 }

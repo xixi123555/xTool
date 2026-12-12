@@ -70,6 +70,28 @@ function ToggleRow({
   );
 }
 
+/** 走子速度：0 最慢、100 最快，50 是原来的手感 */
+function SpeedRow({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-fg">走子速度</span>
+        <span className="text-xs tabular-nums text-subtle">{value}</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label="走子速度"
+        className="mt-2 w-full cursor-pointer accent-accent"
+      />
+    </div>
+  );
+}
+
 export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
   const { snapshot, moves, thinking, aiStatus, aiNotice, mode, difficulty, humanSide } = game;
   const historyRef = useRef<HTMLDivElement>(null);
@@ -222,6 +244,7 @@ export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
           )}
 
           <ToggleRow label="立体棋盘" on={game.board3d} onChange={game.changeBoard3d} />
+          {game.board3d && <SpeedRow value={game.carrySpeed} onChange={game.changeCarrySpeed} />}
 
           <div className="space-y-3 border-t border-line pt-4">
             <ToggleRow label="走子音效" on={game.moveSound} onChange={game.changeMoveSound} />

@@ -8,8 +8,8 @@ import * as THREE from 'three';
 
 import type { Board, Move, PieceKind, Position, Side } from '../types';
 import { boardToWorld, PLATE, squareKey } from './coords';
-import { createDog, type DogRig } from './dog';
-import { createBoardTexture, createPieceTexture } from './textures';
+import { DOG_CARRY, loadDogModel, type DogModel } from './dog';
+import { createBoardTexture, createContactShadowTexture, createPieceTexture } from './textures';
 
 /** 每个交叉点在画布里的位置（CSS 像素），上层按它摆放点击热区 */
 export interface SquareScreen {
@@ -26,19 +26,22 @@ export interface SceneOptions {
 }
 
 const PIECE_RADIUS = 0.42;
-const PIECE_HEIGHT = 0.2;
+/** 棋子厚度：做到直径的三分之一，侧面看得出来厚度 */
+const PIECE_HEIGHT = 0.26;
+/** 棋子顶面的平面（写字的那片），比柱身略小，外圈留一圈倒角 */
+const FACE_RADIUS = PIECE_RADIUS * 0.92;
 /** 棋子摆在木板上方一点点，避免和木板贴图打架 */
 const SURFACE_Y = 0.012;
 /** 标记层再高一点，压在棋子下面 */
 const MARKER_Y = 0.006;
-const FLIGHT_SECONDS = 0.36;
+/** 到站后小狗淡出的时长 */
 const FADE_SECONDS = 0.16;
 const PULSE_SECONDS = 1.1;
-/** 相机仰角与视野：略斜俯视，能看出棋子厚度又不至于变形 */
-const CAMERA_ELEVATION = THREE.MathUtils.degToRad(68);
-const CAMERA_FOV = 32;
+/** 相机仰角：压低到 56°，棋子的侧面、厚度和投影都看得出来 */
+const CAMERA_ELEVATION = THREE.MathUtils.degToRad(56);
+const CAMERA_FOV = 30;
 /** 棋盘占画面的比例，1 为刚好贴边 */
-const FIT_RATIO = 0.92;
+const FIT_RATIO = 0.97;
 
 const TARGET_COLOR = 0x0f766e;
 const CAPTURE_COLOR = 0xdc2626;
@@ -54,6 +57,8 @@ interface Flight {
   from: Position;
   to: Position;
   elapsed: number;
+  /** 这一程用多久，由「走子速度」设置换算 */
+  seconds: number;
   phase: 'run' | 'fade';
   /** 顶在狗背上的临时棋子 */
   carried: THREE.Group | null;
@@ -91,11 +96,14 @@ export class XiangqiScene {
   private readonly faceMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private pieces = new Map<string, PieceView>();
   private kings: Partial<Record<Side, Position>> = {};
-  private pieceGeometry: THREE.CylinderGeometry | null = null;
-  /** 棋子柱身与顶面的材质、顶面几何，所有棋子共用 */
-  private bodyMaterials: THREE.Material[] | null = null;
+  /** 棋子柱身、顶面与接触阴影，所有棋子共用 */
+  private bodyMaterial: THREE.MeshStandardMaterial | null = null;
+  private pieceGeometry: THREE.LatheGeometry | null = null;
   private faceGeometry: THREE.PlaneGeometry | null = null;
-  private dog: DogRig | null = null;
+  private contactMaterial: THREE.MeshBasicMaterial | null = null;
+  private contactGeometry: THREE.PlaneGeometry | null = null;
+  private dog: DogModel | null = null;
+  private dogLoading = false;
   private flight: Flight | null = null;
   /** 小狗正带着的落点棋子先藏起来，落地再显示 */
   private hiddenKey: string | null = null;
@@ -106,6 +114,7 @@ export class XiangqiScene {
   private height = 0;
   private elapsed = 0;
   private accent = FALLBACK_ACCENT;
+  private disposed = false;
 
   constructor(container: HTMLElement, options: SceneOptions) {
     this.options = options;
@@ -123,13 +132,14 @@ export class XiangqiScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.08;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 120);
     this.scene.add(this.boardGroup);
     this.boardGroup.add(this.piecesGroup, this.selectionGroup, this.moveGroup, this.dogGroup);
 
+    this.buildEnvironment();
     this.buildLights();
     this.buildBoard();
     this.checkRing = this.createRingMesh(0.44, 0.52, CAPTURE_COLOR, 0.85);
@@ -137,6 +147,7 @@ export class XiangqiScene {
     this.boardGroup.add(this.checkRing);
 
     this.renderer.setAnimationLoop(this.tick);
+    void this.prepareDog();
   }
 
   /** 画布尺寸变化（CSS 像素），会重新拟合相机并回调热区 */
@@ -219,8 +230,11 @@ export class XiangqiScene {
     }
   }
 
-  /** 上一步：起点圆环、落点光环与一支箭头；animate 为真时小狗顶着棋子跑过去 */
-  setLastMove(move: Move | null, animate: boolean): void {
+  /**
+   * 上一步：起点圆环、落点光环与一支箭头。
+   * animate 为真时小狗驮着棋子跑过去，seconds 是这一程的时长（来自「走子速度」设置）。
+   */
+  setLastMove(move: Move | null, animate: boolean, seconds: number): void {
     this.clearMove();
     if (!move) {
       this.cancelFlight();
@@ -235,7 +249,7 @@ export class XiangqiScene {
     end.position.set(to.x, MARKER_Y, to.z);
     this.moveGroup.add(start, end);
     this.addArrow(from, to);
-    if (animate) this.startFlight(move);
+    if (animate) this.startFlight(move, seconds);
     else this.cancelFlight();
   }
 
@@ -246,89 +260,140 @@ export class XiangqiScene {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.renderer.setAnimationLoop(null);
     this.cancelFlight();
     this.clearSelection();
     this.clearMove();
+    this.dog?.mixer.stopAllAction();
     for (const material of this.faceMaterials.values()) material.dispose();
     this.faceMaterials.clear();
-    for (const material of this.bodyMaterials ?? []) material.dispose();
-    this.bodyMaterials = null;
+    this.bodyMaterial?.dispose();
+    this.bodyMaterial = null;
     this.pieceGeometry?.dispose();
     this.pieceGeometry = null;
     this.faceGeometry?.dispose();
     this.faceGeometry = null;
+    this.contactMaterial?.dispose();
+    this.contactMaterial = null;
+    this.contactGeometry?.dispose();
+    this.contactGeometry = null;
     for (const texture of this.textures) texture.dispose();
     this.textures.length = 0;
     this.renderer.dispose();
+    // 立刻释放 WebGL 上下文：反复切换立体/平面棋盘时不会把上下文用光
+    this.renderer.forceContextLoss();
     this.scene.clear();
     this.canvas.remove();
   }
 
   // ── 场景搭建 ─────────────────────────────────────────────
 
+  /** 用一张渐变天空当环境光贴图，木器和棋子才有柔和的高光与反射 */
+  private buildEnvironment(): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 32;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const gradient = context.createLinearGradient(0, 0, 0, 32);
+    gradient.addColorStop(0, '#fff8ec');
+    gradient.addColorStop(0.45, '#e3d2b6');
+    gradient.addColorStop(0.62, '#c9ad82');
+    gradient.addColorStop(1, '#4a3018');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 64, 32);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const target = new THREE.PMREMGenerator(this.renderer).fromEquirectangular(texture);
+    this.scene.environment = target.texture;
+    this.scene.environmentIntensity = 0.6;
+    texture.dispose();
+  }
+
   private buildLights(): void {
-    this.scene.add(new THREE.HemisphereLight(0xfff3df, 0x6d4b2c, 0.65));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.28));
-    const key = new THREE.DirectionalLight(0xfff6e8, 2.4);
-    key.position.set(4.5, 9, 6);
+    this.scene.add(new THREE.HemisphereLight(0xfff4e2, 0x5a3d22, 0.4));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.16));
+
+    // 主光压低一些，棋子侧面有明暗、投影也拉长，立体感主要靠它
+    const key = new THREE.DirectionalLight(0xfff2dc, 2.6);
+    key.position.set(5.2, 7.4, 6.2);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.left = -9;
     key.shadow.camera.right = 9;
     key.shadow.camera.top = 9;
     key.shadow.camera.bottom = -9;
     key.shadow.camera.near = 0.5;
     key.shadow.camera.far = 40;
-    key.shadow.bias = -0.0012;
-    key.shadow.normalBias = 0.02;
+    key.shadow.bias = -0.0008;
+    key.shadow.normalBias = 0.015;
+    key.shadow.radius = 3;
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0xbfd6ff, 0.55);
-    fill.position.set(-6, 4.5, -5);
-    this.scene.add(fill);
+
+    // 冷色补光从背面勾一条边，避免暗部糊成一片
+    const rim = new THREE.DirectionalLight(0xa9c7ff, 0.7);
+    rim.position.set(-6.5, 5, -6);
+    this.scene.add(rim);
+
+    // 地面反光：从下往上一点点暖色，棋子底部不至于死黑
+    const bounce = new THREE.DirectionalLight(0xc99a63, 0.32);
+    bounce.position.set(0.5, -4, 3);
+    this.scene.add(bounce);
   }
 
   private buildBoard(): void {
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(PLATE.width, 0.5, PLATE.depth),
-      new THREE.MeshStandardMaterial({ color: 0xb07f47, roughness: 0.82, metalness: 0.02 }),
+    const woodSide = new THREE.MeshStandardMaterial({
+      color: 0xa9763d,
+      roughness: 0.78,
+      metalness: 0.02,
+    });
+    const sideHeight = 0.3;
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(PLATE.width, sideHeight, PLATE.depth),
+      woodSide,
     );
-    body.position.y = -0.253;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    this.boardGroup.add(body);
+    top.position.y = -sideHeight / 2;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    this.boardGroup.add(top);
+
+    // 下面再垫一层稍大的底板，木板就有厚度和台阶，看起来像一块实木棋盘
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(PLATE.width + 0.34, 0.32, PLATE.depth + 0.34),
+      new THREE.MeshStandardMaterial({ color: 0x8b5c2c, roughness: 0.85, metalness: 0.02 }),
+    );
+    base.position.y = -sideHeight - 0.16;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    this.boardGroup.add(base);
 
     const texture = createBoardTexture();
     this.textures.push(texture);
-    const top = new THREE.Mesh(
+    const surface = new THREE.Mesh(
       new THREE.PlaneGeometry(PLATE.width, PLATE.depth),
-      new THREE.MeshStandardMaterial({ map: texture, roughness: 0.72, metalness: 0.02 }),
+      new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.62,
+        metalness: 0.03,
+        envMapIntensity: 0.7,
+      }),
     );
-    top.rotation.x = -Math.PI / 2;
-    top.receiveShadow = true;
-    this.boardGroup.add(top);
+    surface.rotation.x = -Math.PI / 2;
+    surface.receiveShadow = true;
+    this.boardGroup.add(surface);
 
     // 木板浮在地面上，用一块只接收阴影的透明平面托住，看起来有空间感
     const shadowCatcher = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.18 }),
+      new THREE.ShadowMaterial({ opacity: 0.22 }),
     );
     shadowCatcher.rotation.x = -Math.PI / 2;
-    shadowCatcher.position.y = -0.56;
+    shadowCatcher.position.y = -sideHeight - 0.42;
     shadowCatcher.receiveShadow = true;
     this.scene.add(shadowCatcher);
-  }
-
-  /** 柱身：侧面浅木色、顶面稍亮，字由单独的面片盖在上面 */
-  private cylinderMaterials(): THREE.Material[] {
-    if (!this.bodyMaterials) {
-      this.bodyMaterials = [
-        new THREE.MeshStandardMaterial({ color: 0xe1c391, roughness: 0.6, metalness: 0.03 }),
-        new THREE.MeshStandardMaterial({ color: 0xf3e0b6, roughness: 0.55, metalness: 0.03 }),
-        new THREE.MeshStandardMaterial({ color: 0xa9793f, roughness: 0.84 }),
-      ];
-    }
-    return this.bodyMaterials;
   }
 
   private faceMaterial(side: Side, kind: PieceKind): THREE.MeshStandardMaterial {
@@ -339,8 +404,9 @@ export class XiangqiScene {
     this.textures.push(texture);
     const material = new THREE.MeshStandardMaterial({
       map: texture,
-      roughness: 0.45,
-      metalness: 0.03,
+      roughness: 0.38,
+      metalness: 0.04,
+      envMapIntensity: 0.8,
       transparent: true,
       depthWrite: false,
     });
@@ -350,34 +416,83 @@ export class XiangqiScene {
 
   private faces(): THREE.PlaneGeometry {
     if (!this.faceGeometry) {
-      this.faceGeometry = new THREE.PlaneGeometry(PIECE_RADIUS * 2, PIECE_RADIUS * 2);
+      this.faceGeometry = new THREE.PlaneGeometry(FACE_RADIUS * 2, FACE_RADIUS * 2);
     }
     return this.faceGeometry;
   }
 
-  private geometry(): THREE.CylinderGeometry {
+  /** 棋子外形：车出来的圆饼，上下各有一圈倒角，光打上去有高光 */
+  private geometry(): THREE.LatheGeometry {
     if (!this.pieceGeometry) {
-      this.pieceGeometry = new THREE.CylinderGeometry(PIECE_RADIUS, PIECE_RADIUS, PIECE_HEIGHT, 48);
+      const r = PIECE_RADIUS;
+      const h = PIECE_HEIGHT;
+      const profile = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(r * 0.95, 0),
+        new THREE.Vector2(r * 0.995, h * 0.05),
+        new THREE.Vector2(r, h * 0.72),
+        new THREE.Vector2(r * 0.995, h * 0.9),
+        new THREE.Vector2(r * 0.965, h * 0.975),
+        new THREE.Vector2(FACE_RADIUS, h),
+        new THREE.Vector2(0, h),
+      ];
+      this.pieceGeometry = new THREE.LatheGeometry(profile, 64);
     }
     return this.pieceGeometry;
   }
 
+  /** 棋子底下的接触阴影，让棋子看起来是压在木板上 */
+  private contactShadow(): THREE.Mesh {
+    let material = this.contactMaterial;
+    let geometry = this.contactGeometry;
+    if (!material || !geometry) {
+      const texture = createContactShadowTexture();
+      this.textures.push(texture);
+      material = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      });
+      geometry = new THREE.PlaneGeometry(1.1, 1.1);
+      this.contactMaterial = material;
+      this.contactGeometry = geometry;
+    }
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  }
+
   private addPiece(side: Side, kind: PieceKind, x: number, y: number): PieceView {
-    const body = new THREE.Mesh(this.geometry(), this.cylinderMaterials());
-    body.position.y = PIECE_HEIGHT / 2;
+    const body = new THREE.Mesh(this.geometry(), this.boardPieceMaterial());
     body.castShadow = true;
     body.receiveShadow = true;
     const face = new THREE.Mesh(this.faces(), this.faceMaterial(side, kind));
     face.rotation.x = -Math.PI / 2;
     face.position.y = PIECE_HEIGHT + 0.0015;
+
     const group = new THREE.Group();
     const spot = boardToWorld(x, y);
     group.position.set(spot.x, SURFACE_Y, spot.z);
-    group.add(body, face);
+    const shadow = this.contactShadow();
+    shadow.position.y = -SURFACE_Y + 0.004;
+    group.add(shadow, body, face);
     // 小狗正带着这颗棋子时先藏着，落地后再现身
     if (this.hiddenKey === squareKey(x, y)) group.visible = false;
     this.piecesGroup.add(group);
     return { group, side, kind };
+  }
+
+  private boardPieceMaterial(): THREE.MeshStandardMaterial {
+    if (!this.bodyMaterial) {
+      this.bodyMaterial = new THREE.MeshStandardMaterial({
+        color: 0xe8cfa0,
+        roughness: 0.42,
+        metalness: 0.05,
+        envMapIntensity: 0.9,
+      });
+    }
+    return this.bodyMaterial;
   }
 
   private dropPiece(view: PieceView): void {
@@ -489,20 +604,19 @@ export class XiangqiScene {
     this.emitLayout();
   }
 
-  /** 沿固定的仰角后退到刚好放得下整块棋盘的距离 */
+  /** 沿固定的仰角后退到刚好放得下整块木板（含厚度）的距离 */
   private fitCamera(): void {
-    const target = new THREE.Vector3(0, 0.2, 0);
+    const target = new THREE.Vector3(0, -0.1, 0);
     const direction = new THREE.Vector3(
       0,
       Math.sin(CAMERA_ELEVATION),
       Math.cos(CAMERA_ELEVATION),
     ).normalize();
-    // 以格线区（8 × 9 格）为准拟合，木板留边可以稍微出画
-    const halfWidth = 4;
-    const halfDepth = 4.5;
+    const halfWidth = PLATE.width / 2 + 0.17;
+    const halfDepth = PLATE.depth / 2 + 0.17;
     const corners: THREE.Vector3[] = [];
     for (const x of [-halfWidth, halfWidth]) {
-      for (const y of [-0.05, 0.6]) {
+      for (const y of [-0.62, 0]) {
         for (const z of [-halfDepth, halfDepth]) {
           corners.push(new THREE.Vector3(x, y, z).applyMatrix4(this.boardGroup.matrixWorld));
         }
@@ -566,53 +680,67 @@ export class XiangqiScene {
 
   // ── 走子动画 ─────────────────────────────────────────────
 
-  private ensureDog(): DogRig {
-    if (!this.dog) {
-      this.dog = createDog();
-      this.dog.group.visible = false;
-      this.dogGroup.add(this.dog.group);
+  /** 小狗模型是异步加载的，模型没就绪时这一手直接落位，不耽误下棋 */
+  private async prepareDog(): Promise<void> {
+    if (this.dog || this.dogLoading) return;
+    this.dogLoading = true;
+    try {
+      const dog = await loadDogModel();
+      if (this.disposed) {
+        dog.mixer.stopAllAction();
+        return;
+      }
+      this.dog = dog;
+      this.dogGroup.add(dog.group);
+    } catch (error) {
+      console.warn('小狗模型加载失败，走子不再播放小狗动画', error);
+    } finally {
+      this.dogLoading = false;
     }
-    return this.dog;
   }
 
-  private startFlight(move: Move): void {
+  private startFlight(move: Move, seconds: number): void {
     this.cancelFlight();
     if (this.options.reducedMotion) return;
+    const dog = this.dog;
     const destination = this.pieces.get(squareKey(move.to.x, move.to.y));
-    if (!destination) return;
+    if (!dog || !destination) return;
 
-    const dog = this.ensureDog();
     const from = boardToWorld(move.from.x, move.from.y);
     const to = boardToWorld(move.to.x, move.to.y);
-    const angle = Math.atan2(-(to.z - from.z), to.x - from.x);
     dog.group.position.set(from.x, SURFACE_Y, from.z);
-    dog.group.rotation.y = angle;
+    // 模型头朝 +Z：让 +Z 指向前进方向
+    dog.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
     dog.group.visible = true;
     for (const material of dog.materials) material.opacity = 1;
+    dog.mixer.stopAllAction();
+    const action = seconds > 0.7 ? dog.walk : dog.run;
+    action.reset();
+    action.timeScale = THREE.MathUtils.clamp((0.36 / seconds) * 1.8, 0.7, 3.2);
+    action.play();
 
     const carried = this.createCarriedPiece(destination.side, destination.kind, dog);
     this.hiddenKey = squareKey(move.to.x, move.to.y);
     destination.group.visible = false;
 
-    this.flight = { from: move.from, to: move.to, elapsed: 0, phase: 'run', carried };
+    this.flight = { from: move.from, to: move.to, elapsed: 0, seconds, phase: 'run', carried };
   }
 
-  /** 顶在狗背上的临时棋子：材质单独一份，落地时连贴图一起销毁 */
-  private createCarriedPiece(side: Side, kind: PieceKind, dog: DogRig): THREE.Group {
-    const body = new THREE.Mesh(this.geometry(), this.cylinderMaterials());
-    body.position.y = PIECE_HEIGHT / 2;
+  /** 驮在狗背上的临时棋子：与棋盘上的棋子共用几何和材质，落地摘掉即可 */
+  private createCarriedPiece(side: Side, kind: PieceKind, dog: DogModel): THREE.Group {
+    const body = new THREE.Mesh(this.geometry(), this.boardPieceMaterial());
     body.castShadow = true;
     const face = new THREE.Mesh(this.faces(), this.faceMaterial(side, kind));
     face.rotation.x = -Math.PI / 2;
     face.position.y = PIECE_HEIGHT + 0.0015;
     const group = new THREE.Group();
-    group.position.set(dog.carry.x, dog.carry.y, 0);
+    group.position.set(DOG_CARRY.x, DOG_CARRY.y, DOG_CARRY.z);
     group.add(body, face);
+    // 挂在狗身上，跟着一起跑
     dog.group.add(group);
     return group;
   }
 
-  /** 随身棋子与棋盘上的棋子共用几何和材质，摘掉即可，不做销毁 */
   private dropCarried(flight: Flight): void {
     if (!flight.carried) return;
     flight.carried.removeFromParent();
@@ -633,6 +761,7 @@ export class XiangqiScene {
     this.showDestination();
     if (this.dog) {
       this.dog.group.visible = false;
+      this.dog.mixer.stopAllAction();
       for (const material of this.dog.materials) material.opacity = 1;
     }
   }
@@ -646,19 +775,14 @@ export class XiangqiScene {
     if (flight.phase === 'run') {
       const from = boardToWorld(flight.from.x, flight.from.y);
       const to = boardToWorld(flight.to.x, flight.to.y);
-      const t = Math.min(1, flight.elapsed / FLIGHT_SECONDS);
+      const t = Math.min(1, flight.elapsed / flight.seconds);
       const eased = t * t * (3 - 2 * t);
+      // 跑动时身体轻微起伏，不跳起来，像小跑
       dog.group.position.set(
         from.x + (to.x - from.x) * eased,
-        SURFACE_Y + Math.sin(Math.PI * t) * 0.05,
+        SURFACE_Y + Math.abs(Math.sin(t * Math.PI * 2)) * 0.018,
         from.z + (to.z - from.z) * eased,
       );
-      const stride = Math.sin(flight.elapsed * 44);
-      dog.legs.forEach((leg, index) => {
-        leg.rotation.z = stride * 0.55 * (index % 2 === 0 ? 1 : -1);
-      });
-      dog.tail.rotation.z = 2.35 + Math.sin(flight.elapsed * 30) * 0.32;
-      dog.head.rotation.z = -0.05 + stride * 0.05;
       if (t >= 1) {
         this.dropCarried(flight);
         this.showDestination();
@@ -672,6 +796,7 @@ export class XiangqiScene {
     for (const material of dog.materials) material.opacity = remaining;
     if (remaining <= 0) {
       dog.group.visible = false;
+      dog.mixer.stopAllAction();
       for (const material of dog.materials) material.opacity = 1;
       this.flight = null;
     }
@@ -698,6 +823,7 @@ export class XiangqiScene {
   private readonly tick = (): void => {
     const delta = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += delta;
+    if (this.dog?.group.visible) this.dog.mixer.update(delta);
     this.updateFlight(delta);
     if (this.checkRing && this.checkRing.visible && !this.options.reducedMotion) {
       const wave = Math.sin((this.elapsed / PULSE_SECONDS) * Math.PI * 2);
