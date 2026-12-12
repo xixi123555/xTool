@@ -7,10 +7,8 @@ import { Crown } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
-import { flyStyle, spotStyle } from '../geometry';
 import { resultTitle } from '../status';
 import type { XiangqiGame } from '../useXiangqiGame';
-import { DogCarrier } from './DogCarrier';
 import { XiangqiBoard } from './XiangqiBoard';
 
 interface BoardViewProps {
@@ -57,17 +55,6 @@ export function BoardView({
           onSquareClick={game.selectSquare}
           rotated={rotated}
         />
-        {snapshot.lastMove && (
-          <DogCarrier
-            key={`dog-${snapshot.lastMove.from.x},${snapshot.lastMove.from.y}-${snapshot.lastMove.to.x},${snapshot.lastMove.to.y}`}
-            move={snapshot.lastMove}
-            rotated={rotated}
-            style={{
-              ...spotStyle(snapshot.lastMove.to.x, snapshot.lastMove.to.y),
-              ...flyStyle(snapshot.lastMove.from, snapshot.lastMove.to),
-            }}
-          />
-        )}
       </div>
 
       {snapshot.status !== 'playing' && (

@@ -23,7 +23,8 @@
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.35),
     0 24px 48px -28px rgb(93 54 16 / 0.75);
-  overflow: hidden;
+  /* 走子的小狗会跑到棋盘边缘外，这里不裁切 */
+  overflow: visible;
 }
 
 .dark .xq-board {
@@ -208,16 +209,18 @@
     inset 0 1px 1px rgb(255 255 255 / 0.95);
 }
 
-/* 上一步的棋子从起点快速飞到落点 */
+/* 上一步的棋子从起点快速飞到落点：飞的时候像被顶起来，投影更重 */
 .xq-piece--moved {
   z-index: 5;
   animation: xq-fly 0.3s cubic-bezier(0.2, 0.85, 0.3, 1);
+  filter: drop-shadow(0 10px 7px rgb(0 0 0 / 0.35));
 }
 
-/* 走子时在棋子底下跑过去的小狗：和棋子同一套位移，跑完淡出 */
+/* 走子时在棋子底下跑过去的小狗：和棋子同一套位移，跑完淡出。
+   层级压在棋子下面（棋子 z-index 5），DOM 又在其它棋子之后，所以从其它棋子前面跑过。 */
 .xq-dog {
   position: absolute;
-  z-index: 6;
+  z-index: 4;
   width: 9.6%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
@@ -227,23 +230,34 @@
     xq-dog-fade 0.3s ease-in forwards;
 }
 
+/* 小狗在棋盘上的投影：跟着跑，微微缩放，像离开地面一点点 */
+.xq-dog::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 210%;
+  height: 26%;
+  margin-top: 100%;
+  transform: translate(-50%, 0);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.32), rgb(0 0 0 / 0) 70%);
+  filter: blur(2px);
+  animation: xq-dog-shadow 0.15s ease-in-out infinite alternate;
+}
+
 .xq-dog__frame {
   position: absolute;
   inset: 0;
   transform-origin: 50% 50%;
 }
 
-/* 棋盘整体转了 90° 时把小狗转回来，屏幕上始终站正 */
-.xq-dog__frame--rotated {
-  transform: rotate(-90deg);
-}
-
+/* 小狗身体放在棋子正下方偏左，让它的头顶正对棋子 */
 .xq-dog__body {
   position: absolute;
-  left: -35%;
+  left: -75.5%;
   top: 100%;
   width: 170%;
-  transform-origin: 50% 50%;
 }
 
 .xq-dog__art-wrap {
@@ -256,13 +270,25 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.28));
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.18));
 }
 
 .xq-dog__body-fill {
-  fill: #f6e6cd;
+  fill: url(#xqDogBody);
   stroke: #5b3a1e;
   stroke-width: 2;
+}
+
+.xq-dog__head-fill {
+  fill: url(#xqDogHead);
+  stroke: #5b3a1e;
+  stroke-width: 2;
+}
+
+/* 棋子压在头顶的接触阴影，看起来是顶在头上而不是浮在旁边 */
+.xq-dog__contact {
+  fill: rgb(0 0 0 / 0.18);
+  filter: blur(1.2px);
 }
 
 .xq-dog__belly {
@@ -351,6 +377,17 @@
   }
   to {
     transform: translateY(-4%);
+  }
+}
+
+@keyframes xq-dog-shadow {
+  from {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-50%, 0) scale(0.86);
+    opacity: 0.55;
   }
 }
 

@@ -10,6 +10,7 @@ import { flyStyle, spotStyle } from '../geometry';
 import { BOARD_PX, CHECK_MARGIN, CHECK_WIDTH } from '../layout';
 import { SIDE_LABELS } from '../types';
 import type { Board, Move, Position, Side } from '../types';
+import { DogCarrier } from './DogCarrier';
 
 interface XiangqiBoardProps {
   board: Board;
@@ -284,6 +285,18 @@ export function XiangqiBoard({
             </button>
           );
         }),
+      )}
+
+      {lastMove && (
+        <DogCarrier
+          key={`dog-${lastMoveKey}`}
+          move={lastMove}
+          rotated={rotated}
+          style={{
+            ...spotStyle(lastMove.to.x, lastMove.to.y),
+            ...flyStyle(lastMove.from, lastMove.to),
+          }}
+        />
       )}
 
       {interactive &&
