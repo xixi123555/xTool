@@ -38,6 +38,29 @@ const PAGE_FRAME_2D = {
 } as const;
 const TRAY_PIECE = 28;
 
+/** 状态行文案：全屏和页面共用一套判断，谁先谁后都不含糊 */
+function onlineStatusText(args: {
+  view: MatchView;
+  mySide: Side;
+  isMember: boolean;
+  connected: boolean;
+  turn: Side;
+  withRoom: boolean;
+}): string {
+  const { view, mySide, isMember, connected, turn, withRoom } = args;
+  if (!connected) return '连接已断开，正在重连…';
+  if (!isMember) return '你现在不是这局的棋手';
+  const opponent = mySide === 'red' ? 'black' : 'red';
+  if (!view.players[opponent]) {
+    return withRoom ? `等对手进房 · 房间码 ${view.roomCode}` : '等对手进房';
+  }
+  if (view.status === 'draw') return '和棋';
+  if (view.status === 'red-win' || view.status === 'black-win') {
+    return (view.status === 'red-win' ? 'red' : 'black') === mySide ? '你赢了' : '对方赢了';
+  }
+  return turn === mySide ? '轮到你走' : '等对方走';
+}
+
 /** 终局说明：按结束原因给一句人话，别用本地对局那句「同一局面出现三次」 */
 function endNote(view: MatchView, mySide: Side): string {
   const opponent = mySide === 'red' ? 'black' : 'red';
@@ -54,6 +77,17 @@ function endNote(view: MatchView, mySide: Side): string {
         : `被将死，${opponent === 'black' ? '黑方' : '红方'}赢了。`;
     default:
       return '对局结束，可以再来一局。';
+  }
+}
+
+/** 复制邀请链接；成功与否都返回，交给调用方做「已复制」反馈 */
+async function copyInvite(roomCode: string): Promise<boolean> {
+  const link = `${window.location.origin}/games/xiangqi/online?room=${roomCode}`;
+  try {
+    await navigator.clipboard?.writeText(link);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -78,6 +112,7 @@ export function XiangqiOnlinePage() {
   const closePanel = useCallback(() => setPanelOpen(false), []);
   const { fullscreen, toggle } = useFullscreen(panelOpen);
   const [roomCode, setRoomCode] = useState('');
+  const [invited, setInvited] = useState(false);
   const [lobbyMatches, setLobbyMatches] = useState<OnlineMatchSummary[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -306,6 +341,34 @@ export function XiangqiOnlinePage() {
             onOpenPanel={() => setPanelOpen(true)}
             onRestart={() => void game.createMatch()}
             flipped={flipped}
+            names={names}
+            statusText={onlineStatusText({
+              view,
+              mySide,
+              isMember: game.isMember,
+              connected: game.connected,
+              turn: snapshot.turn,
+              withRoom: true,
+            })}
+            actions={
+              !view.players[opponentSide] ? (
+                <button
+                  type="button"
+                  className="btn-secondary px-2.5 sm:px-4"
+                  onClick={() => {
+                    void copyInvite(view.roomCode).then((ok) => {
+                      if (!ok) return;
+                      setInvited(true);
+                      window.setTimeout(() => setInvited(false), 1600);
+                    });
+                  }}
+                  aria-label="邀请对手"
+                >
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">{invited ? '已复制' : '邀请'}</span>
+                </button>
+              ) : null
+            }
           />,
           document.body,
         )
@@ -320,11 +383,13 @@ export function XiangqiOnlinePage() {
                   <button
                     type="button"
                     className="btn-secondary"
-                    onClick={() =>
-                      void navigator.clipboard?.writeText(
-                        `${window.location.origin}/games/xiangqi/online?room=${view.roomCode}`,
-                      )
-                    }
+                    onClick={() => {
+                      void copyInvite(view.roomCode).then((ok) => {
+                        if (!ok) return;
+                        setInvited(true);
+                        window.setTimeout(() => setInvited(false), 1600);
+                      });
+                    }}
                   >
                     <Copy className="h-4 w-4" aria-hidden="true" />
                     邀请
@@ -376,21 +441,14 @@ export function XiangqiOnlinePage() {
 
               <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-subtle">
                 <span role="status" aria-live="polite">
-                  {!game.connected
-                    ? '连接已断开，正在重连…'
-                    : !game.isMember
-                      ? '你现在不是这局的棋手'
-                      : !view.players[opponentSide]
-                        ? '等对手进房'
-                        : view.status === 'draw'
-                          ? '和棋'
-                          : view.status === 'red-win' || view.status === 'black-win'
-                            ? (view.status === 'red-win' ? 'red' : 'black') === mySide
-                              ? '你赢了'
-                              : '对方赢了'
-                            : snapshot.turn === mySide
-                              ? '轮到你走'
-                              : '等对方走'}
+                  {onlineStatusText({
+                    view,
+                    mySide,
+                    isMember: game.isMember,
+                    connected: game.connected,
+                    turn: snapshot.turn,
+                    withRoom: false,
+                  })}
                 </span>
                 {view.players[opponentSide] && !opponentOnline && (
                   <>

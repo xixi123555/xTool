@@ -25,6 +25,12 @@ interface FullscreenStageProps {
   onRestart: () => void;
   /** 执黑时棋盘与战果都翻过来，自己的棋子在下方 */
   flipped?: boolean;
+  /** 在线对局传真实玩家名，默认按本机对局的「红方/黑方」 */
+  names?: { red: string; black: string };
+  /** 在线对局的状态文案（等对手进房、掉线等），默认按本机对局推 */
+  statusText?: string;
+  /** 顶栏额外的操作（在线对局放「邀请」） */
+  actions?: ReactNode;
 }
 
 /** 棋盘宽高比：9 列 × 10 行 */
@@ -90,12 +96,15 @@ export function FullscreenStage({
   onOpenPanel,
   onRestart,
   flipped = false,
+  names: namesProp,
+  statusText,
+  actions,
 }: FullscreenStageProps) {
   const { snapshot, moves, mode, humanSide, thinking, aiStatus } = game;
   const viewport = useViewportSize();
   const landscape = viewport.width > viewport.height;
   const [areaRef, area] = useElementSize<HTMLDivElement>();
-  const names = playerNames(mode, humanSide, aiStatus);
+  const names = namesProp ?? playerNames(mode, humanSide, aiStatus);
   const playing = snapshot.status === 'playing';
   // 纵向时上下的名牌、横向时左右两侧的战果，执黑时整体对调
   const topSide = flipped ? 'red' : 'black';
@@ -159,8 +168,9 @@ export function FullscreenStage({
           className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-subtle"
         >
           {thinking && <ThinkingDots />}
-          {turnText(snapshot, mode, humanSide, thinking)}
+          {statusText ?? turnText(snapshot, mode, humanSide, thinking)}
         </p>
+        {actions}
         <BarButton
           icon={<Undo2 className="h-4 w-4" aria-hidden="true" />}
           label="悔棋"
