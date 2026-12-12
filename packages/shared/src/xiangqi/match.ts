@@ -13,6 +13,7 @@ import type { GameStatus, Move, MoveRecord, Position, Side } from './types.js';
 export type MatchStatus = 'waiting' | 'playing' | 'red-win' | 'black-win' | 'draw';
 export type EndReason = 'checkmate' | 'resign' | 'draw-agreed' | 'abandoned';
 export type MatchErrorCode =
+  | 'match-not-found'
   | 'match-ended'
   | 'not-waiting'
   | 'not-member'

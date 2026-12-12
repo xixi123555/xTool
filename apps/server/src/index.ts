@@ -1,7 +1,9 @@
 /**
  * Express 服务器入口
  */
+import http from 'node:http';
 import express, { Request, Response, NextFunction } from 'express';
+import { Server as SocketServer } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { initDatabase } from './config/database.js';
@@ -15,6 +17,9 @@ import mcpKeyRoutes from './routes/mcpKey.js';
 import claudeCodeRoutes from './routes/claudeCode.js';
 import stockRoutes from './routes/stock.js';
 import xiangqiRoutes from './routes/xiangqi.js';
+import xiangqiOnlineRoutes from './routes/xiangqiOnline.js';
+import { attachXiangqiRealtime } from './games/xiangqi/realtime.js';
+import { restoreMatches } from './games/xiangqi/store.js';
 
 dotenv.config();
 
@@ -43,6 +48,7 @@ app.use('/api/mcpkey', mcpKeyRoutes);
 app.use('/api/claude-code', claudeCodeRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/chess', xiangqiRoutes);
+app.use('/api/chess/online', xiangqiOnlineRoutes);
 
 // 错误处理
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
@@ -56,7 +62,18 @@ async function startServer(): Promise<void> {
     // 初始化数据库
     await initDatabase();
 
-    app.listen(PORT, () => {
+    // 在线对弈要 WebSocket，所以自己建 http server 再挂 socket.io
+    const server = http.createServer(app);
+    const io = new SocketServer(server, {
+      path: '/api/socket.io',
+      cors: { origin: true, credentials: true },
+    });
+    attachXiangqiRealtime(io);
+
+    // 进程重启后把还在下的对局捡回来
+    await restoreMatches();
+
+    server.listen(PORT, () => {
       console.log(`服务器运行在 http://localhost:${PORT}`);
     });
   } catch (error) {

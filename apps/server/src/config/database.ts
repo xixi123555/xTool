@@ -245,6 +245,28 @@ export async function initDatabase(): Promise<void> {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 在线对弈：一手一条记录落在 matches.moves_json 里，进程重启后还能恢复进行中的对局
+    await pool.execute(`
+      CREATE TABLE IF NOT EXISTS xiangqi_matches (
+        id VARCHAR(40) PRIMARY KEY,
+        room_code VARCHAR(8) NOT NULL COMMENT '房间码，房主念给朋友',
+        red_user_id INT NOT NULL,
+        red_name VARCHAR(50) NOT NULL,
+        black_user_id INT NULL,
+        black_name VARCHAR(50) NULL,
+        status VARCHAR(16) NOT NULL COMMENT 'waiting/playing/red-win/black-win/draw',
+        end_reason VARCHAR(16) NULL COMMENT 'checkmate/resign/draw-agreed/abandoned',
+        moves_json LONGTEXT NOT NULL COMMENT 'MoveRecord 数组',
+        undo_request VARCHAR(8) NULL COMMENT '提了悔棋的一方',
+        draw_offer VARCHAR(8) NULL COMMENT '提了和棋的一方',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_room_code (room_code, status),
+        INDEX idx_red_user (red_user_id, status),
+        INDEX idx_black_user (black_user_id, status)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+
     console.log('数据库表初始化成功');
   } catch (error) {
     console.error('数据库初始化失败:', error);
