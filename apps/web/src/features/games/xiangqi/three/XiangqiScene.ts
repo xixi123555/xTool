@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 
-import type { Board, Move, PieceKind, Position, Side } from '../types';
+import type { Board, Move, Piece, PieceKind, Position, Side } from '../types';
 import { boardToWorld, PLATE, squareKey } from './coords';
 import { DOG_CARRY, loadDogModel, type DogModel } from './dog';
 import { createBoardTexture, createContactShadowTexture, createPieceTexture } from './textures';
@@ -38,6 +38,8 @@ const SURFACE_Y = 0.012;
 const MARKER_Y = 0.006;
 /** 到站后小狗淡出的时长 */
 const FADE_SECONDS = 0.16;
+/** 被吃掉的棋子飞向吃子一方的时长 */
+const CAPTURE_SECONDS = 0.58;
 const PULSE_SECONDS = 1.1;
 /** 相机仰角：压低到 56°，棋子的侧面、厚度和投影都看得出来 */
 const CAMERA_ELEVATION = THREE.MathUtils.degToRad(56);
@@ -64,6 +66,24 @@ interface Flight {
   phase: 'run' | 'fade';
   /** 顶在狗背上的临时棋子 */
   carried: THREE.Group | null;
+  /** 吃子方：被吃的棋子往哪一边飞 */
+  capturer: Side;
+  /** 被吃掉、还留在原地等吃子棋子落地的棋子 */
+  ghost: GhostPiece | null;
+}
+
+/** 被吃掉的棋子：自己的材质（会淡出），落地前一直留在原位 */
+interface GhostPiece {
+  group: THREE.Group;
+  materials: THREE.Material[];
+}
+
+/** 一次性的小动画（吃子飞走、落点扩散圈） */
+interface SceneEffect {
+  elapsed: number;
+  /** 返回 false 表示播完了 */
+  update: (delta: number) => boolean;
+  dispose: () => void;
 }
 
 /** 读取主题强调色，上一步的走向与主题保持一致 */
@@ -92,6 +112,8 @@ export class XiangqiScene {
   private readonly selectionGroup = new THREE.Group();
   private readonly moveGroup = new THREE.Group();
   private readonly dogGroup = new THREE.Group();
+  /** 吃子动画等一次性效果挂在这里 */
+  private readonly effectGroup = new THREE.Group();
   private readonly textures: THREE.Texture[] = [];
   private readonly clock = new THREE.Clock();
   /** 棋子面（带字的贴图）材质，按红黑与兵种缓存 */
@@ -107,6 +129,7 @@ export class XiangqiScene {
   private dog: DogModel | null = null;
   private dogLoading = false;
   private flight: Flight | null = null;
+  private effects: SceneEffect[] = [];
   /** 小狗正带着的落点棋子先藏起来，落地再显示 */
   private hiddenKey: string | null = null;
   /** 上一次通知给上层的「小狗在跑」状态，避免重复回调 */
@@ -141,7 +164,13 @@ export class XiangqiScene {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 120);
     this.scene.add(this.boardGroup);
-    this.boardGroup.add(this.piecesGroup, this.selectionGroup, this.moveGroup, this.dogGroup);
+    this.boardGroup.add(
+      this.piecesGroup,
+      this.selectionGroup,
+      this.moveGroup,
+      this.effectGroup,
+      this.dogGroup,
+    );
 
     this.buildEnvironment();
     this.buildLights();
@@ -236,9 +265,15 @@ export class XiangqiScene {
 
   /**
    * 上一步：起点圆环、落点光环与一支箭头。
-   * animate 为真时小狗驮着棋子跑过去，seconds 是这一程的时长（来自「走子速度」设置）。
+   * animate 为真时小狗驮着棋子跑过去，seconds 是这一程的时长（来自「走子速度」设置）；
+   * captured 是这一手被吃掉的棋子，它会留在原地，等吃子的棋子落地再飞向吃子一方。
    */
-  setLastMove(move: Move | null, animate: boolean, seconds: number): void {
+  setLastMove(
+    move: Move | null,
+    animate: boolean,
+    seconds: number,
+    captured: Piece | null = null,
+  ): void {
     this.clearMove();
     if (!move) {
       this.cancelFlight();
@@ -253,8 +288,12 @@ export class XiangqiScene {
     end.position.set(to.x, MARKER_Y, to.z);
     this.moveGroup.add(start, end);
     this.addArrow(from, to);
-    if (animate) this.startFlight(move, seconds);
-    else this.cancelFlight();
+    if (animate) this.startFlight(move, seconds, captured);
+    else {
+      this.cancelFlight();
+      // 悔棋、重开：正在飞的被吃棋子直接收掉，别留在画面上
+      this.clearEffects();
+    }
   }
 
   setCheck(side: Side | null): void {
@@ -266,6 +305,7 @@ export class XiangqiScene {
   dispose(): void {
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
+    this.clearEffects();
     this.cancelFlight();
     this.clearSelection();
     this.clearMove();
@@ -703,7 +743,7 @@ export class XiangqiScene {
     }
   }
 
-  private startFlight(move: Move, seconds: number): void {
+  private startFlight(move: Move, seconds: number, captured: Piece | null): void {
     this.cancelFlight();
     if (this.options.reducedMotion) return;
     const dog = this.dog;
@@ -727,11 +767,91 @@ export class XiangqiScene {
     action.play();
 
     const carried = this.createCarriedPiece(destination.side, destination.kind, dog);
+    // 吃子：被吃的棋子先留在原位，等小狗把吃子棋子送到再飞走
+    const ghost = captured ? this.createGhost(captured.side, captured.kind, move.to) : null;
     this.hiddenKey = squareKey(move.to.x, move.to.y);
     destination.group.visible = false;
 
-    this.flight = { from: move.from, to: move.to, elapsed: 0, seconds, phase: 'run', carried };
+    this.flight = {
+      from: move.from,
+      to: move.to,
+      elapsed: 0,
+      seconds,
+      phase: 'run',
+      carried,
+      capturer: destination.side,
+      ghost,
+    };
     this.notifyFlight(true);
+  }
+
+  /** 被吃掉的棋子：材质单独一份（会淡出），摆在原来的格子上 */
+  private createGhost(side: Side, kind: PieceKind, at: Position): GhostPiece {
+    const bodyMaterial = this.boardPieceMaterial().clone();
+    bodyMaterial.transparent = true;
+    const faceMaterial = this.faceMaterial(side, kind).clone();
+    faceMaterial.transparent = true;
+    const body = new THREE.Mesh(this.geometry(), bodyMaterial);
+    body.castShadow = true;
+    const face = new THREE.Mesh(this.faces(), faceMaterial);
+    face.rotation.x = -Math.PI / 2;
+    face.position.y = PIECE_HEIGHT + 0.0015;
+    const group = new THREE.Group();
+    const spot = boardToWorld(at.x, at.y);
+    group.position.set(spot.x, SURFACE_Y, spot.z);
+    group.add(body, face);
+    this.effectGroup.add(group);
+    return { group, materials: [bodyMaterial, faceMaterial] };
+  }
+
+  /** 被吃的棋子飞向吃子一方，原地扩散一圈标记出吃子的位置 */
+  private playCapture(ghost: GhostPiece, at: Position, capturer: Side): void {
+    const start = boardToWorld(at.x, at.y);
+    // 吃子方在哪一侧：红方在 +z、黑方在 -z，被吃的棋子就往那边飞
+    const direction = capturer === 'red' ? 1 : -1;
+    const ring = this.createRingMesh(0.24, 0.36, CAPTURE_COLOR, 0.9);
+    ring.position.set(start.x, MARKER_Y + 0.01, start.z);
+    this.effectGroup.add(ring);
+
+    const effect: SceneEffect = {
+      elapsed: 0,
+      update: (delta) => {
+        effect.elapsed += delta;
+        const t = Math.min(1, effect.elapsed / CAPTURE_SECONDS);
+        // 先愣一下再飞：刚被吃掉的棋子不会立刻弹走
+        const lift = THREE.MathUtils.clamp((t - 0.16) / 0.84, 0, 1);
+        const eased = lift * lift * (3 - 2 * lift);
+        ghost.group.position.set(
+          start.x,
+          SURFACE_Y + eased * 1.25,
+          start.z + direction * eased * 4.8,
+        );
+        ghost.group.rotation.y = eased * Math.PI * 2.1;
+        ghost.group.scale.setScalar(1 - eased * 0.55);
+        for (const material of ghost.materials) {
+          if (material instanceof THREE.MeshStandardMaterial) material.opacity = 1 - lift;
+        }
+        const spread = THREE.MathUtils.clamp(t / 0.6, 0, 1);
+        ring.scale.setScalar(1 + spread * 2.6);
+        if (ring.material instanceof THREE.MeshBasicMaterial) {
+          ring.material.opacity = 0.9 * (1 - spread);
+        }
+        return t < 1;
+      },
+      dispose: () => {
+        ghost.group.removeFromParent();
+        for (const material of ghost.materials) material.dispose();
+        ring.removeFromParent();
+        ring.geometry.dispose();
+        if (ring.material instanceof THREE.Material) ring.material.dispose();
+      },
+    };
+    this.effects.push(effect);
+  }
+
+  private clearEffects(): void {
+    for (const effect of this.effects) effect.dispose();
+    this.effects = [];
   }
 
   /** 只在状态真的变化时通知上层：走子动画期间对方不能走下一步 */
@@ -772,7 +892,15 @@ export class XiangqiScene {
   private cancelFlight(): void {
     const flight = this.flight;
     this.flight = null;
-    if (flight) this.dropCarried(flight);
+    if (flight) {
+      this.dropCarried(flight);
+      // 还没到站就被取消（悔棋、重开）：被吃的棋子直接收掉
+      if (flight.ghost) {
+        flight.ghost.group.removeFromParent();
+        for (const material of flight.ghost.materials) material.dispose();
+        flight.ghost = null;
+      }
+    }
     this.showDestination();
     this.notifyFlight(false);
     if (this.dog) {
@@ -800,10 +928,14 @@ export class XiangqiScene {
         from.z + (to.z - from.z) * eased,
       );
       if (t >= 1) {
-        // 棋子已经落到目标格，对方可以走下一步；小狗自己淡出
+        // 棋子已经落到目标格，对方可以走下一步；小狗自己淡出，被吃的棋子这时才飞走
         this.dropCarried(flight);
         this.showDestination();
         this.notifyFlight(false);
+        if (flight.ghost) {
+          this.playCapture(flight.ghost, flight.to, flight.capturer);
+          flight.ghost = null;
+        }
         flight.phase = 'fade';
         flight.elapsed = 0;
       }
@@ -843,6 +975,13 @@ export class XiangqiScene {
     this.elapsed += delta;
     if (this.dog?.group.visible) this.dog.mixer.update(delta);
     this.updateFlight(delta);
+    if (this.effects.length > 0) {
+      this.effects = this.effects.filter((effect) => {
+        if (effect.update(delta)) return true;
+        effect.dispose();
+        return false;
+      });
+    }
     if (this.checkRing && this.checkRing.visible && !this.options.reducedMotion) {
       const wave = Math.sin((this.elapsed / PULSE_SECONDS) * Math.PI * 2);
       const scale = 1 + wave * 0.06;

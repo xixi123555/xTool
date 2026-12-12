@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '../../../../shared/lib/cn';
 import { PIECE_LABELS, pieceAt } from '../board';
 import { carrySeconds } from '../settings';
-import type { Board, Move, Position, Side } from '../types';
+import type { Board, Move, Piece, Position, Side } from '../types';
 import { SIDE_LABELS } from '../types';
 import { XiangqiScene, type SquareScreen } from '../three/XiangqiScene';
 
@@ -18,6 +18,8 @@ interface Xiangqi3DBoardProps {
   selected: Position | null;
   targets: Move[];
   lastMove: Move | null;
+  /** 上一手被吃掉的棋子：先留在原地，等吃子的棋子落地再飞走 */
+  captured?: Piece | null;
   checkSide: Side | null;
   interactive: boolean;
   onSquareClick: (position: Position) => void;
@@ -42,6 +44,7 @@ export function Xiangqi3DBoard({
   selected,
   targets,
   lastMove,
+  captured = null,
   checkSide,
   interactive,
   onSquareClick,
@@ -122,8 +125,8 @@ export function Xiangqi3DBoard({
       ? Math.hypot(lastMove.to.x - lastMove.from.x, lastMove.to.y - lastMove.from.y)
       : 1;
     const seconds = carrySeconds(carryRef.current, uniformRef.current ? steps : 1);
-    sceneRef.current?.setLastMove(lastMove, animate, seconds);
-  }, [lastMove, ply]);
+    sceneRef.current?.setLastMove(lastMove, animate, seconds, captured);
+  }, [captured, lastMove, ply]);
 
   useEffect(() => {
     sceneRef.current?.setCheck(checkSide);

@@ -134,6 +134,7 @@ export function BoardView({
             selected={game.selected}
             targets={game.targets}
             lastMove={snapshot.lastMove}
+            captured={game.moves.at(-1)?.captured ?? null}
             checkSide={snapshot.checkSide}
             interactive={game.interactive}
             onSquareClick={game.selectSquare}
