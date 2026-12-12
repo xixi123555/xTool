@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createInitialBoard } from './board';
-import { capturedBy, capturedFrom } from './captured';
+import { capturedBy, capturedTrays } from './captured';
 import { moveNotation } from './notation';
 import { applyMove } from './rules';
 import type { Board, Move, MoveRecord, Piece, PieceKind, Side } from './types';
@@ -84,26 +84,56 @@ describe('战果', () => {
 });
 
 describe('托盘战果与飞行中的棋子', () => {
-  it('吃到手的棋子在飞行时先不算进托盘，落地后再出现', () => {
-    // 红车吃黑马：把黑马放到红车的路上
+  /** 红车吃黑马：把黑马放到红车的路上 */
+  function captureMove() {
     const board = createInitialBoard();
     board[6]![4] = null;
     board[4]![4] = { side: 'black', kind: 'horse' };
-    const moves = [record(board, { from: { x: 4, y: 9 }, to: { x: 4, y: 4 } })];
+    return [record(board, { from: { x: 4, y: 9 }, to: { x: 4, y: 4 } })];
+  }
 
-    const flying = capturedFrom(moves, 'red');
-    expect(flying.red).toHaveLength(0);
-    expect(flying.black).toHaveLength(0);
+  it('被吃的棋子已经占好托盘位置，飞行中就藏起来，落地后再显示', () => {
+    const moves = captureMove();
+    const flying = capturedTrays(moves, 'red');
+    expect(flying.red.pieces).toHaveLength(1);
+    expect(flying.red.pendingIndex).toBe(0);
+    expect(flying.black.pendingIndex).toBe(-1);
 
-    const landed = capturedFrom(moves, null);
-    expect(landed.red).toHaveLength(1);
-    expect(landed.red[0]).toMatchObject({ side: 'black', kind: 'horse' });
+    const landed = capturedTrays(moves, null);
+    expect(landed.red.pieces).toHaveLength(1);
+    expect(landed.red.pendingIndex).toBe(-1);
+  });
+
+  it('pending 落到对方托盘时，被吃一方的托盘不动', () => {
+    const trays = capturedTrays(captureMove(), 'red');
+    expect(trays.black.pieces).toHaveLength(0);
+    expect(trays.black.pendingIndex).toBe(-1);
+  });
+
+  it('同类多颗时，飞行的是最后吃到的那一颗', () => {
+    const move = (side: Side, captured: Piece | null): MoveRecord => ({
+      move: { from: { x: 0, y: 0 }, to: { x: 0, y: 1 } },
+      piece: { side, kind: 'rook' },
+      captured,
+      notation: '',
+      side,
+      source: 'human',
+    });
+    const moves = [
+      move('red', { side: 'black', kind: 'pawn' }),
+      move('black', null),
+      move('red', { side: 'black', kind: 'pawn' }),
+    ];
+    const trays = capturedTrays(moves, 'red');
+    expect(trays.red.pieces).toHaveLength(2);
+    // 同类里最后被吃的那一颗在列表末尾
+    expect(trays.red.pendingIndex).toBe(1);
   });
 
   it('不是吃子的最后一手不受 pending 影响', () => {
     const board = createInitialBoard();
     const moves = [record(board, { from: { x: 0, y: 6 }, to: { x: 0, y: 5 } })];
-    expect(capturedFrom(moves, 'red').red).toHaveLength(0);
-    expect(capturedFrom(moves, null).red).toHaveLength(0);
+    expect(capturedTrays(moves, 'red').red.pendingIndex).toBe(-1);
+    expect(capturedTrays(moves, 'red').red.pieces).toHaveLength(0);
   });
 });

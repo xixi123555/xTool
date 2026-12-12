@@ -123,7 +123,12 @@ export function XiangqiPage() {
                   active={playing && snapshot.turn === 'black'}
                   checked={snapshot.checkSide === 'black'}
                 />
-                <CapturedTray owner="black" pieces={captured.black} pieceSize={TRAY_PIECE} />
+                <CapturedTray
+                  owner="black"
+                  pieces={captured.black.pieces}
+                  pendingIndex={captured.black.pendingIndex}
+                  pieceSize={TRAY_PIECE}
+                />
               </div>
 
               <BoardView
@@ -140,7 +145,12 @@ export function XiangqiPage() {
                   active={playing && snapshot.turn === 'red'}
                   checked={snapshot.checkSide === 'red'}
                 />
-                <CapturedTray owner="red" pieces={captured.red} pieceSize={TRAY_PIECE} />
+                <CapturedTray
+                  owner="red"
+                  pieces={captured.red.pieces}
+                  pendingIndex={captured.red.pendingIndex}
+                  pieceSize={TRAY_PIECE}
+                />
               </div>
 
               <div className="mt-3 flex items-center gap-3">

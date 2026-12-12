@@ -34,7 +34,7 @@ export function CaptureFlight() {
           offset: 0.5,
         },
         {
-          transform: `translate(${dx}px, ${dy}px) rotate(${flight.rotate}deg) scale(0.8)`,
+          transform: `translate(${dx}px, ${dy}px) rotate(${flight.rotate}deg) scale(${flight.endScale})`,
           offset: 1,
         },
       ],

@@ -128,6 +128,11 @@
   color: #1c2733;
 }
 
+/* 还在飞向托盘的那颗棋子：已经占好位置，先不显示 */
+.xq-captured--pending {
+  visibility: hidden;
+}
+
 .xq-piece {
   position: absolute;
   z-index: 4;

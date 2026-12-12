@@ -12,6 +12,8 @@ interface CapturedTrayProps {
   /** 吃子的一方 */
   owner: Side;
   pieces: Piece[];
+  /** 还在飞向托盘的那颗棋子的下标：它先占好位置但不显示 */
+  pendingIndex?: number;
   /** 棋子直径（px） */
   pieceSize: number;
   /** 棋盘整体顺时针转了 90°（横向全屏） */
@@ -23,6 +25,7 @@ interface CapturedTrayProps {
 export function CapturedTray({
   owner,
   pieces,
+  pendingIndex = -1,
   pieceSize,
   rotated = false,
   columnHeight,
@@ -45,17 +48,26 @@ export function CapturedTray({
       // 吃子飞行按这个找到落点
       data-captured-tray={owner}
     >
-      {pieces.map((piece, index) => (
-        <span
-          key={index}
-          className={cn('xq-captured', piece.side === 'black' && 'xq-captured--black')}
-          style={pieceStyle}
-        >
-          <span style={{ transform: `rotate(${angle}deg)` }}>
-            {PIECE_LABELS[piece.side][piece.kind]}
+      {pieces.map((piece, index) => {
+        const pending = index === pendingIndex;
+        return (
+          <span
+            key={index}
+            className={cn(
+              'xq-captured',
+              piece.side === 'black' && 'xq-captured--black',
+              pending && 'xq-captured--pending',
+            )}
+            style={pieceStyle}
+            // 被吃棋子飞行按这个量落点
+            data-captured-slot={pending ? '' : undefined}
+          >
+            <span style={{ transform: `rotate(${angle}deg)` }}>
+              {PIECE_LABELS[piece.side][piece.kind]}
+            </span>
           </span>
-        </span>
-      ))}
+        );
+      })}
     </div>
   );
 }

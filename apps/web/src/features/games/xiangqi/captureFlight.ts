@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 
-import { capturedFrom } from './captured';
+import { capturedTrays } from './captured';
 import type { MoveRecord, Piece, Side } from './types';
 
 export interface CaptureFlight {
@@ -17,34 +17,50 @@ export interface CaptureFlight {
   owner: Side;
   /** 起点：被吃位置在页面上的坐标与棋子直径（px） */
   from: { x: number; y: number; size: number };
-  /** 终点：托盘中心（px） */
+  /** 终点：托盘里这颗棋子将要占的位置（px） */
   to: { x: number; y: number };
+  /** 落到托盘时相对起飞尺寸的缩放，和托盘里的棋子一样大 */
+  endScale: number;
   /** 落地时的旋转角度，与托盘里的棋子朝向一致 */
   rotate: number;
 }
 
 interface CaptureFlightState {
   flight: CaptureFlight | null;
-  request: (input: Omit<CaptureFlight, 'id' | 'to'>) => void;
+  request: (input: Omit<CaptureFlight, 'id' | 'to' | 'endScale'>) => void;
   clear: () => void;
 }
 
 let nextId = 1;
 
-/** 托盘在页面上的中心位置；托盘还没渲染时不飞，棋子直接出现在战果里 */
-function trayCenter(owner: Side): { x: number; y: number } | null {
-  const element = document.querySelector<HTMLElement>(`[data-captured-tray="${owner}"]`);
+/**
+ * 托盘里这颗棋子将要占的位置：它已经在托盘里占好了位（只是隐藏着），
+ * 直接量它的位置，飞过去就正是它出现的地方。
+ */
+function traySlot(owner: Side): { x: number; y: number; size: number } | null {
+  const element = document.querySelector<HTMLElement>(
+    `[data-captured-tray="${owner}"] [data-captured-slot]`,
+  );
   if (!element) return null;
   const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  if (rect.width === 0) return null;
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, size: rect.width };
 }
 
 export const useCaptureFlight = create<CaptureFlightState>((set) => ({
   flight: null,
   request: (input) => {
-    const to = trayCenter(input.owner);
-    if (!to) return;
-    set({ flight: { ...input, to, id: nextId++ } });
+    const slot = traySlot(input.owner);
+    if (!slot) return;
+    set({
+      flight: {
+        ...input,
+        to: { x: slot.x, y: slot.y },
+        // 落到托盘时缩成托盘棋子那么大，接上去看不出是两颗
+        endScale: Math.min(1.2, Math.max(0.4, slot.size / input.from.size)),
+        id: nextId++,
+      },
+    });
   },
   clear: () => set({ flight: null }),
 }));
@@ -57,5 +73,5 @@ export function useCapturedTrays(moves: MoveRecord[], carrying: boolean) {
   const flight = useCaptureFlight((state) => state.flight);
   const last = moves.at(-1);
   const pending = last?.captured && (carrying || flight) ? last.side : null;
-  return capturedFrom(moves, pending);
+  return capturedTrays(moves, pending);
 }

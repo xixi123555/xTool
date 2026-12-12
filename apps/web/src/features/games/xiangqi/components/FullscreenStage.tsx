@@ -180,7 +180,12 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
               active={playing && snapshot.turn === 'black'}
               checked={snapshot.checkSide === 'black'}
             />
-            <CapturedTray owner="black" pieces={captured.black} pieceSize={trayPiece} />
+            <CapturedTray
+              owner="black"
+              pieces={captured.black.pieces}
+              pendingIndex={captured.black.pendingIndex}
+              pieceSize={trayPiece}
+            />
           </div>
         )}
         {/* self-stretch：纵向排布时撑满宽度，否则可用宽度会跟着棋盘内容走，量不出真实空间 */}
@@ -191,7 +196,8 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
           {landscape && frame && (
             <CapturedTray
               owner="red"
-              pieces={captured.red}
+              pieces={captured.red.pieces}
+              pendingIndex={captured.red.pendingIndex}
               pieceSize={trayPiece}
               rotated
               columnHeight={frameHeight}
@@ -210,7 +216,8 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
           {landscape && frame && (
             <CapturedTray
               owner="black"
-              pieces={captured.black}
+              pieces={captured.black.pieces}
+              pendingIndex={captured.black.pendingIndex}
               pieceSize={trayPiece}
               rotated
               columnHeight={frameHeight}
@@ -225,7 +232,12 @@ export function FullscreenStage({ game, onExit, onOpenPanel, onRestart }: Fullsc
               active={playing && snapshot.turn === 'red'}
               checked={snapshot.checkSide === 'red'}
             />
-            <CapturedTray owner="red" pieces={captured.red} pieceSize={trayPiece} />
+            <CapturedTray
+              owner="red"
+              pieces={captured.red.pieces}
+              pendingIndex={captured.red.pendingIndex}
+              pieceSize={trayPiece}
+            />
           </div>
         )}
       </div>
