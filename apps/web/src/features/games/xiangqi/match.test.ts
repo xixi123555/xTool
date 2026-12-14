@@ -11,6 +11,7 @@ import {
   joinMatch,
   offerDraw,
   playMove,
+  rematch,
   resignMatch,
   requestUndo,
   sideOf,
@@ -182,6 +183,38 @@ describe('在线对局状态机', () => {
     const after = play(requested.state, BOB.id, [0, 3], [0, 4]);
     expect(after.drawOffer).toBeNull();
     expect(after.undoRequest).toBeNull();
+  });
+
+  it('终局重开：留在同一房间清盘，座位不变，红方先走', () => {
+    const moved = play(started(), ALICE.id, [0, 6], [0, 5]);
+    const resigned = resignMatch(moved, ALICE.id);
+    if (!resigned.ok) throw new Error(resigned.error);
+
+    const next = rematch(resigned.state, BOB.id);
+    expect(next.ok).toBe(true);
+    if (!next.ok) return;
+    expect(next.state.id).toBe('m1');
+    expect(next.state.roomCode).toBe('ABC123');
+    expect(next.state.status).toBe('playing');
+    expect(next.state.endReason).toBeNull();
+    expect(next.state.moves).toHaveLength(0);
+    expect(next.state.undoRequest).toBeNull();
+    expect(next.state.drawOffer).toBeNull();
+    expect(sideOf(next.state, ALICE.id)).toBe('red');
+    expect(sideOf(next.state, BOB.id)).toBe('black');
+    expect(turnOf(next.state)).toBe('red');
+
+    // 重开后照常能走
+    const again = play(next.state, ALICE.id, [0, 6], [0, 5]);
+    expect(again.moves).toHaveLength(1);
+  });
+
+  it('对局没结束、没有对手、不是棋手都不能重开', () => {
+    expect(rematch(started(), ALICE.id)).toEqual({ ok: false, error: 'match-not-ended' });
+    expect(rematch(newMatch(), ALICE.id)).toEqual({ ok: false, error: 'not-waiting' });
+    const over = resignMatch(started(), ALICE.id);
+    if (!over.ok) throw new Error(over.error);
+    expect(rematch(over.state, 999)).toEqual({ ok: false, error: 'not-member' });
   });
 
   it('视图只暴露对局需要的信息', () => {

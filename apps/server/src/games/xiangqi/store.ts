@@ -15,6 +15,7 @@ import {
   joinMatch,
   offerDraw,
   playMove,
+  rematch,
   requestUndo,
   resignMatch,
   type MatchPlayer,
@@ -191,6 +192,11 @@ export function requestOnlineUndo(id: string, userId: number): MatchResult {
 
 export function answerOnlineUndo(id: string, userId: number, accept: boolean): MatchResult {
   return apply(id, (state) => answerUndo(state, userId, accept));
+}
+
+/** 同一房间开下一局：棋谱清空，房间码与座位不变 */
+export function rematchOnlineMatch(id: string, userId: number): MatchResult {
+  return apply(id, (state) => rematch(state, userId));
 }
 
 /** 一方掉线太久：把胜利判给留下来的那位 */

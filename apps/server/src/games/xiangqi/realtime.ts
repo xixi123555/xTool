@@ -222,6 +222,7 @@ export function attachXiangqiRealtime(io: Server): void {
     };
 
     simpleAction('match:resign', (matchId, userId) => store.resignOnlineMatch(matchId, userId));
+    simpleAction('match:rematch', (matchId, userId) => store.rematchOnlineMatch(matchId, userId));
     simpleAction('match:draw:offer', (matchId, userId) => store.offerOnlineDraw(matchId, userId));
     simpleAction('match:undo:request', (matchId, userId) =>
       store.requestOnlineUndo(matchId, userId),

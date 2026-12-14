@@ -76,7 +76,7 @@ function endNote(view: MatchView, mySide: Side): string {
         ? '将死，你赢了。'
         : `被将死，${opponent === 'black' ? '黑方' : '红方'}赢了。`;
     default:
-      return '对局结束，可以再来一局。';
+      return '对局结束，点「再来一局」在这个房间重开。';
   }
 }
 
@@ -339,7 +339,7 @@ export function XiangqiOnlinePage() {
             game={game}
             onExit={toggle}
             onOpenPanel={() => setPanelOpen(true)}
-            onRestart={() => void game.createMatch()}
+            onRestart={game.rematch}
             flipped={flipped}
             names={names}
             statusText={onlineStatusText({
@@ -417,7 +417,7 @@ export function XiangqiOnlinePage() {
 
               <BoardView
                 game={game}
-                onRestart={() => void game.createMatch()}
+                onRestart={game.rematch}
                 frameStyle={game.board3d ? PAGE_FRAME_3D : PAGE_FRAME_2D}
                 flipped={flipped}
                 resultNote={endNote(view, mySide)}

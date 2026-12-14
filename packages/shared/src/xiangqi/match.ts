@@ -20,7 +20,8 @@ export type MatchErrorCode =
   | 'not-your-turn'
   | 'illegal-move'
   | 'nothing-to-undo'
-  | 'not-a-request';
+  | 'not-a-request'
+  | 'match-not-ended';
 
 export interface MatchPlayer {
   id: number;
@@ -268,6 +269,35 @@ export function answerUndo(
   return {
     ok: true,
     state: { ...state, moves, undoRequest: null, drawOffer: null, updatedAt: now },
+  };
+}
+
+/**
+ * 再来一局：房间、房间码和双方座位都不变，只把棋谱清空重新开局。
+ *
+ * 不做「双方都要同意」的协商：终局后任何一方点下就走起，另一方跟着重置，
+ * 省掉一个来回；想换对手可以直接离开房间。
+ */
+export function rematch(
+  state: MatchState,
+  actorId: number,
+  now = new Date().toISOString(),
+): MatchResult {
+  const side = sideOf(state, actorId);
+  if (!side) return { ok: false, error: 'not-member' };
+  if (!state.players.black) return { ok: false, error: 'not-waiting' };
+  if (state.status === 'playing') return { ok: false, error: 'match-not-ended' };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      status: 'playing',
+      endReason: null,
+      moves: [],
+      undoRequest: null,
+      drawOffer: null,
+      updatedAt: now,
+    },
   };
 }
 

@@ -17,6 +17,7 @@ import {
   type Side,
 } from '@xtool/shared';
 
+import { useCaptureFlight } from '../captureFlight';
 import { playMoveSound, speakCapture, speakCheck } from '../sound';
 import { readSettings, saveSettings, type GameSettings } from '../settings';
 import type { XiangqiGame } from '../useXiangqiGame';
@@ -36,6 +37,7 @@ const ERROR_TEXT: Record<string, string> = {
   'illegal-move': '这一步走不了',
   'nothing-to-undo': '现在没有可以悔的棋',
   'not-a-request': '没有待答复的请求',
+  'match-not-ended': '这一局还没结束',
   timeout: '网络有点慢，请稍后再试',
 };
 
@@ -69,6 +71,8 @@ export interface OnlineGame extends XiangqiGame {
   opponentOffline: boolean;
   createMatch: () => Promise<void>;
   joinMatch: (roomCode: string) => Promise<void>;
+  /** 在当前房间重开一局：棋谱清空、座位不变，对方跟着重置 */
+  rematch: () => void;
   leaveMatch: () => void;
   requestUndo: () => void;
   answerUndo: (accept: boolean) => void;
@@ -143,6 +147,8 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     const count = next.moves.length;
     const sounded = soundedRef.current;
     soundedRef.current = count;
+    // 重开一局：还在飞的吃子元素一并清掉，免得它落到已经空了的托盘上
+    if (count === 0) useCaptureFlight.getState().clear();
     // 只给「刚多出来一手」配音，重连拿到的全量视图不响
     if (count !== sounded + 1) return;
     const latest = next.moves.at(-1);
@@ -284,6 +290,9 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     [applyView],
   );
 
+  // 终局后重开：留在同一房间，服务端清空棋谱并广播，两边棋盘一起复位
+  const rematch = useCallback(() => void runAction('match:rematch'), [runAction]);
+
   const leaveMatch = useCallback(() => {
     matchIdRef.current = null;
     setSeat(null);
@@ -358,7 +367,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     canUndo,
     selectSquare,
     undo: () => void runAction('match:undo:request'),
-    restart: () => void createMatch(),
+    restart: rematch,
     changeMode: async () => {},
     changeDifficulty: (value) => changeSetting({ difficulty: value }),
     changeHumanSide: async () => {},
@@ -371,6 +380,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     setCarrying,
     createMatch,
     joinMatch,
+    rematch,
     leaveMatch,
     requestUndo: () => void runAction('match:undo:request'),
     answerUndo: (accept) => void runAction('match:undo:answer', { accept }),

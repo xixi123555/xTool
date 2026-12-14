@@ -187,33 +187,33 @@ export function BoardView({
         />
       )}
 
+      {/* 终局提示只占棋盘中间一小块：不压暗、不模糊整盘，能看清最后的局面再点「再来一局」 */}
       {snapshot.status !== 'playing' && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[20px] bg-canvas/70 p-5 backdrop-blur-sm">
-          <div className="w-full max-w-[280px] rounded-2xl border border-line bg-surface p-5 text-center shadow-pop">
-            <span
-              className={cn(
-                'mx-auto flex h-12 w-12 items-center justify-center rounded-full',
-                snapshot.status === 'draw' ? 'bg-muted text-subtle' : 'bg-accent-soft text-accent',
-              )}
-            >
-              <Crown className="h-6 w-6" />
-            </span>
-            <p className="mt-3 text-lg font-semibold text-fg">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-3">
+          <div className="pointer-events-auto w-full max-w-[272px] rounded-2xl border border-line/80 bg-surface/85 px-4 py-3 text-center shadow-pop backdrop-blur-[2px]">
+            <p className="flex items-center justify-center gap-1.5 text-base font-semibold text-fg">
+              <Crown
+                className={cn(
+                  'h-4 w-4',
+                  snapshot.status === 'draw' ? 'text-subtle' : 'text-accent',
+                )}
+                aria-hidden="true"
+              />
               {resultTitle(snapshot.status, mode, humanSide)}
             </p>
-            <p className="mt-1 text-xs text-subtle">
+            <p className="mt-1 text-xs leading-5 text-subtle">
               {resultNote ??
                 (snapshot.status === 'draw'
                   ? '同一局面出现三次，本局作和。'
                   : '对局结束，可以再来一局。')}
             </p>
-            <div className="mt-4 flex gap-2">
+            <div className="mt-3 flex gap-2">
               {showResultUndo && (
-                <button type="button" className="btn-secondary flex-1" onClick={game.undo}>
+                <button type="button" className="btn-secondary h-9 flex-1" onClick={game.undo}>
                   悔棋
                 </button>
               )}
-              <button type="button" className="btn-primary flex-1" onClick={onRestart}>
+              <button type="button" className="btn-primary h-9 flex-1" onClick={onRestart}>
                 再来一局
               </button>
             </div>

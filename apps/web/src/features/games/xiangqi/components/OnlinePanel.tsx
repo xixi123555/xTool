@@ -158,14 +158,18 @@ export function OnlinePanel({ game, onLeave }: OnlinePanelProps) {
           </div>
         ) : (
           <div className="mt-4 flex gap-2">
-            <button
-              type="button"
-              className="btn-primary flex-1"
-              onClick={() => void game.createMatch()}
-            >
-              <RotateCcw className="h-4 w-4" />
-              再来一局
-            </button>
+            {/* 没有对手时无从重开，只留返回大厅 */}
+            {view.players.black && (
+              <button
+                type="button"
+                className="btn-primary flex-1"
+                onClick={game.rematch}
+                disabled={game.busy}
+              >
+                <RotateCcw className="h-4 w-4" />
+                再来一局
+              </button>
+            )}
             <button type="button" className="btn-secondary flex-1" onClick={onLeave}>
               <LogOut className="h-4 w-4" />
               返回大厅
