@@ -34,14 +34,11 @@ export async function* streamClaudeChat(
   messages: ClaudeTurn[],
   signal?: AbortSignal,
 ): AsyncGenerator<string, void, undefined> {
-  const token = localStorage.getItem('xtool_token');
-  if (!token) throw new Error('登录已过期，请重新登录');
-
   const response = await fetch(`${API_BASE_URL}/claude-code/messages`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ messages, stream: true }),
     signal,

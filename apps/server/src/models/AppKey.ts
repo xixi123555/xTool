@@ -9,7 +9,7 @@ export class AppKey {
    * 创建或更新 appKey
    */
   static async upsert(
-    userId: number,
+    userId: string,
     keyName: string,
     appKey: string,
     workflowType: string,
@@ -42,7 +42,7 @@ export class AppKey {
    * 根据用户 ID 和 workflow 类型获取 appKey
    */
   static async getByUserAndWorkflow(
-    userId: number,
+    userId: string,
     workflowType: string,
   ): Promise<AppKeyType | null> {
     const [rows] = (await pool.execute(
@@ -55,7 +55,7 @@ export class AppKey {
   /**
    * 根据用户 ID 和 key_name 获取 appKey
    */
-  static async getByUserAndKeyName(userId: number, keyName: string): Promise<AppKeyType | null> {
+  static async getByUserAndKeyName(userId: string, keyName: string): Promise<AppKeyType | null> {
     const [rows] = (await pool.execute(
       'SELECT * FROM app_keys WHERE user_id = ? AND key_name = ?',
       [userId, keyName],
@@ -66,7 +66,7 @@ export class AppKey {
   /**
    * 获取用户的所有 appKeys
    */
-  static async getByUserId(userId: number): Promise<AppKeyType[]> {
+  static async getByUserId(userId: string): Promise<AppKeyType[]> {
     const [rows] = (await pool.execute('SELECT * FROM app_keys WHERE user_id = ?', [userId])) as [
       AppKeyType[],
       any,
@@ -77,7 +77,7 @@ export class AppKey {
   /**
    * 删除 appKey（根据 workflowType）
    */
-  static async delete(userId: number, workflowType: string): Promise<void> {
+  static async delete(userId: string, workflowType: string): Promise<void> {
     await pool.execute('DELETE FROM app_keys WHERE user_id = ? AND workflow_type = ?', [
       userId,
       workflowType,
@@ -87,7 +87,7 @@ export class AppKey {
   /**
    * 根据 ID 删除 appKey
    */
-  static async deleteById(id: number, userId: number): Promise<void> {
+  static async deleteById(id: number, userId: string): Promise<void> {
     await pool.execute('DELETE FROM app_keys WHERE id = ? AND user_id = ?', [id, userId]);
   }
 
@@ -96,7 +96,7 @@ export class AppKey {
    */
   static async update(
     id: number,
-    userId: number,
+    userId: string,
     keyName: string,
     appKey: string,
     workflowType: string,

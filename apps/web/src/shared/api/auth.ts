@@ -1,48 +1,18 @@
 import type { UserSummary } from '@xtool/shared';
 
-import { get, post, put } from '../lib/http';
+import { get } from '../lib/http';
 
-export interface AuthResponse {
+/** 账号中心地址，用于个人信息里的“在账号中心管理”入口 */
+export const ACCOUNT_CENTER_URL = import.meta.env.VITE_ACCOUNT_CENTER_URL ?? 'https://www.tthh.top';
+
+export interface CurrentUserResponse {
   success: boolean;
-  token: string;
-  user: UserSummary;
-  error?: string;
+  user: UserSummary | null;
+  /** 已登录账号中心，但该账号没有 xTool 的访问角色 */
+  forbidden?: boolean;
 }
 
-export function login(params: { username: string; password: string }): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/login', params);
-}
-
-export function register(params: {
-  username: string;
-  password: string;
-  email?: string;
-}): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/register', params);
-}
-
-export function guestLogin(): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/guest');
-}
-
-export function getCurrentUser(): Promise<AuthResponse> {
-  return get<AuthResponse>('/auth/me');
-}
-
-export function sendVerificationCode(
-  email: string,
-): Promise<{ success: boolean; message?: string; error?: string }> {
-  return post('/auth/send-code', { email });
-}
-
-export function loginByCode(email: string, code: string): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/login-by-code', { email, code });
-}
-
-export function updateProfile(params: {
-  username?: string;
-  email?: string;
-  avatar?: string;
-}): Promise<{ success: boolean; user?: UserSummary; error?: string }> {
-  return put('/auth/profile', params);
+/** 当前登录用户由服务端会话 Cookie 决定；未登录时 user 为 null */
+export function getCurrentUser(): Promise<CurrentUserResponse> {
+  return get<CurrentUserResponse>('/auth/me');
 }

@@ -16,8 +16,8 @@ router.use((req, res, next) => {
   authenticate(req as unknown as AuthenticatedRequest, res, next);
 });
 
-function userIdOf(req: Request): number {
-  return (req as unknown as AuthenticatedRequest).user?.id ?? 0;
+function userIdOf(req: Request): string {
+  return (req as unknown as AuthenticatedRequest).user?.id ?? '';
 }
 
 /** 我参与的对局（先给还在下的） */

@@ -2,49 +2,35 @@
  * 统一 HTTP 客户端。
  *
  * 开发环境走 Vite 代理 /api，生产环境默认走反向代理 /server/api；
- * 401 时清空登录态并带原路径跳转登录页，避免每个页面各写一遍。
+ * 登录态由同源 HttpOnly Cookie 携带（不再把 Token 放进 localStorage）。
+ * 401 时整页去 /auth/login 重新走账号中心登录，避免每个页面各写一遍。
  */
 import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios';
-
-import { saveLoginRedirect } from './redirect';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE ??
   (import.meta.env.PROD ? `${window.location.origin}/server/api` : '/api');
 
-const AUTH_PATHS = ['/auth/login', '/auth/login-by-code', '/auth/guest', '/auth/send-code'];
+function redirectToLogin(): void {
+  if (window.location.pathname.startsWith('/auth/')) return;
+  const target = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  window.location.assign(`/auth/login?returnTo=${encodeURIComponent(target)}`);
+}
 
 export function createApiClient(baseURL: string): AxiosInstance {
   const client = axios.create({
     baseURL,
     timeout: 120_000,
+    withCredentials: true,
     headers: { 'Content-Type': 'application/json' },
-  });
-
-  client.interceptors.request.use((config) => {
-    const token = localStorage.getItem('xtool_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
   });
 
   client.interceptors.response.use(
     (response) => response,
     (error: AxiosError<{ error?: string; message?: string }>) => {
-      const status = error.response?.status;
-      const requestPath = error.config?.url ?? '';
-      const isAuthRequest = AUTH_PATHS.some((path) => requestPath.includes(path));
-
-      if (status === 401 && !isAuthRequest) {
-        saveLoginRedirect(
-          `${window.location.pathname}${window.location.search}${window.location.hash}`,
-        );
-        localStorage.removeItem('xtool_token');
-        localStorage.removeItem('xtool_user');
-        window.location.assign('/login');
+      if (error.response?.status === 401) {
+        redirectToLogin();
       }
-
       return Promise.reject(error);
     },
   );

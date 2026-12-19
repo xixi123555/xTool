@@ -32,9 +32,6 @@ export const config = {
   /** MCP Key（推荐，作为后备默认认证） */
   mcpKey: getEnv('XTOOL_MCP_KEY'),
 
-  /** JWT Token（兼容保留，作为后备默认认证） */
-  jwtToken: getEnv('XTOOL_JWT_TOKEN'),
-
   /** Dify API Key，网页阅读器专用（可选） */
   difyApiKey: getEnv('DIFY_API_KEY'),
 
@@ -56,9 +53,9 @@ export const config = {
     : undefined,
 };
 
-/** 获取环境变量后备 token（优先 MCP Key，其次 JWT） */
+/** 获取环境变量后备 token（只接受 MCP Key；旧的本地 JWT 已随用户系统切换废弃） */
 export function getEnvFallbackToken(): string {
-  return config.mcpKey || config.jwtToken;
+  return config.mcpKey;
 }
 
 /** 环境变量是否配置了 MCP Key */

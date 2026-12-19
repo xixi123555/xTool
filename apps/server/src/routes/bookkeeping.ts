@@ -40,7 +40,7 @@ router.use((req, res, next) => {
 
 // 记账只开放给白名单账号：菜单、页面、接口一起挡，没权限的账号拿不到数据
 router.use((req: Request, res: Response, next) => {
-  const user = (req as unknown as { user?: { id: number; username: string } }).user;
+  const user = (req as unknown as { user?: { id: string; username: string } }).user;
   if (!canUseBookkeeping(user)) {
     res.status(403).json({ error: '没有记账权限' });
     return;

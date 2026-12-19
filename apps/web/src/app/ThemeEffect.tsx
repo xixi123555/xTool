@@ -7,7 +7,7 @@ import { applyTheme, useThemeStore } from '../shared/store/theme';
 /** 把主题偏好落到 DOM；system 模式下跟随系统变化 */
 export function ThemeEffect() {
   const preference = useThemeStore((state) => state.preference);
-  const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
   const syncedRef = useRef(false);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function ThemeEffect() {
   }, [preference]);
 
   useEffect(() => {
-    if (!token || syncedRef.current) return;
+    if (!user || syncedRef.current) return;
     syncedRef.current = true;
     fetchAppSetting()
       .then((result) => {
@@ -30,7 +30,7 @@ export function ThemeEffect() {
       .catch(() => {
         // 服务端配置读取失败时，继续使用本机偏好
       });
-  }, [token]);
+  }, [user]);
 
   return null;
 }

@@ -39,7 +39,7 @@ export interface RagSource {
 export interface ChatMessage {
   id: number;
   room_id: string;
-  user_id: number;
+  user_id: string;
   content_json: ChatMessagePart[];
   created_at?: string;
   username?: string;

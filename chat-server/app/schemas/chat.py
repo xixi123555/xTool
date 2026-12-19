@@ -33,7 +33,7 @@ class ChatMessagePart(BaseModel):
 class ChatMessage(BaseModel):
     id: int
     room_id: str
-    user_id: int
+    user_id: str
     content_json: List[ChatMessagePart]
     created_at: Optional[datetime] = None
     username: Optional[str] = None
@@ -44,7 +44,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatUser(BaseModel):
-    id: int
+    id: str
     username: str
     email: Optional[str] = None
     avatar: Optional[str] = None

@@ -11,7 +11,7 @@ from app.repositories.orchestration_repository import (
 from app.services.knowledge_base_service import query_knowledge
 
 
-async def create_orchestration(name: str, description: str, graph: Dict[str, Any], created_by: int) -> int:
+async def create_orchestration(name: str, description: str, graph: Dict[str, Any], created_by: str) -> int:
     return await create_flow(name=name, description=description, graph=graph, created_by=created_by)
 
 
@@ -52,4 +52,3 @@ async def execute_orchestration(
         "output_text": output_text,
         "sources": [s.model_dump() for s in sources],
     }
-

@@ -16,7 +16,7 @@ async def ensure_orchestration_table() -> None:
                     name VARCHAR(128) NOT NULL,
                     description TEXT NULL,
                     graph_json LONGTEXT NOT NULL,
-                    created_by BIGINT NOT NULL,
+                    created_by VARCHAR(64) NOT NULL,
                     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -24,7 +24,7 @@ async def ensure_orchestration_table() -> None:
             )
 
 
-async def create_flow(name: str, description: Optional[str], graph: Dict[str, Any], created_by: int) -> int:
+async def create_flow(name: str, description: Optional[str], graph: Dict[str, Any], created_by: str) -> int:
     pool = await get_pool()
     async with pool.acquire() as conn:
         async with conn.cursor() as cur:
@@ -90,4 +90,3 @@ async def delete_flow(flow_id: int) -> bool:
         async with conn.cursor() as cur:
             await cur.execute("DELETE FROM chat_orchestrations WHERE id=%s", (flow_id,))
             return cur.rowcount > 0
-

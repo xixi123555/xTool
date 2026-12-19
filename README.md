@@ -80,14 +80,40 @@ DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=
 DB_NAME=xtool_db
-JWT_SECRET=change_me
-SMTP_HOST=smtp.qq.com
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASS=
+
+# 独立用户系统（账号中心 + Keycloak），详见「独立用户系统（账号中心）」
+OIDC_ISSUER=https://www.tthh.top/kc/realms/user-center
+AUTH_CENTER_URL=https://www.tthh.top
+XTOOL_WEB_URL=https://tthh.top
+XTOOL_CLIENT_ID=xtool-web
+XTOOL_CLIENT_SECRET=
+XTOOL_API_AUDIENCE=xtool-api
+XTOOL_COOKIE_SECRET=
+INTERNAL_HOOK_SECRET=
+XTOOL_SESSION_TTL_MS=604800000
+BOOKKEEPING_ALLOWED_USERS=
+
 MAIRUI_LICENSE=
 ANTHROPIC_API_KEY=
 ```
+
+## 独立用户系统（账号中心）
+
+xTool 不再维护本地密码、注册、邮箱验证码与自签 JWT：
+
+- 登录、注册、忘记密码、重设密码都在账号中心（生产 `https://www.tthh.top`）完成；xTool 只保留登录入口，整页跳到自己的 `/auth/login?returnTo=<站内原路径>`，登录成功原路返回。
+- `apps/server/src/auth/sdk.ts` 是账号中心 auth-sdk 的拷贝：OIDC 授权码 + PKCE、服务端内存会话（HttpOnly 签名 Cookie `xtool_sid`）、退出、back-channel logout、`/auth/revoke-sessions` 都由它提供。
+- 浏览器不再把任何 Token 存进 localStorage；`GET /api/auth/me` 读取服务端会话并返回用户资料。页面守卫与接口守卫都只认服务端会话。
+- 业务数据的用户外键统一使用 Keycloak `sub`：`users.id` 就是 sub，所有 `user_id` / `red_user_id` / `black_user_id` 列都是 `VARCHAR(64)`。`users` 只保留展示资料镜像（昵称、邮箱、头像来自 Token 声明，登录后同步），不存密码。
+- xTool 在账号中心 `config/apps.yml` 登记为 `xtool-web`（apiAudience `xtool-api`）；只有被授予 `xtool-web.member` Client Role 的账号才能使用，`defaultRoles: []`（新注册账号默认没有 xTool 权限）。授权/撤销用账号中心的 `pnpm grant-role <用户名或邮箱> xtool-web member [--revoke]`，改完需要重新登录。
+- 环境变量见 `apps/server/.env.example`：`OIDC_ISSUER`、`AUTH_CENTER_URL`、`XTOOL_WEB_URL`、`XTOOL_CLIENT_ID`、`XTOOL_CLIENT_SECRET`、`XTOOL_API_AUDIENCE`、`XTOOL_COOKIE_SECRET`（xTool BFF 自己的 Cookie 签名密钥）、`INTERNAL_HOOK_SECRET`（与账号中心相同）、`XTOOL_SESSION_TTL_MS`。
+- chat-server 的浏览器请求把 Cookie 原样交给 xTool Server 的 `/api/auth/me` 校验（`PY_CHAT_AUTH_ME_URL`，默认 `http://127.0.0.1:5198/api/auth/me`）；MCP 仍用 MCP Key。`PY_CHAT_AGENT_USER_ID` 需配置为有效的 `users.id`（Keycloak sub）。旧的 `JWT_SECRET` 与 `XTOOL_JWT_TOKEN` 不再参与认证。
+- `BOOKKEEPING_ALLOWED_USERS` 里写用户名或 Keycloak sub（用户系统切换后不再用旧数字 id）。当前生产只有两个 sub 在名单里。
+
+从旧用户系统迁到 Keycloak 时执行了 `apps/server/migrations/20261219_keycloak_user_ids.sql`：只保留
+`爸爸会摸鱼`（旧 id 1 → `ef49c2c3-5637-427b-870f-dc31ae8fe6d3`）与
+`放生了句句`（旧 id 7 → `dcb193f4-fbc1-4e6f-883d-bfc35f7c0864`）两个账号及其业务数据，
+其余旧用户与数据全部删除；记账等业务记录的主键与字段（含 `updated_at`）保持不变，只改挂 `user_id`。
 
 ## 构建
 
@@ -111,6 +137,7 @@ Web 默认按以下路径请求后端（见 `apps/web/src/shared/lib/http.ts` �
 | 前端路径        | 转发到                                        |
 | --------------- | --------------------------------------------- |
 | `/server/api/*` | `http://127.0.0.1:5198/api/*`                 |
+| `/auth/*`       | `http://127.0.0.1:5198/auth/*`（保持原路径）  |
 | `/chatServer/*` | `http://127.0.0.1:5298/*`（需支持 WebSocket） |
 
 Nginx 示例：
@@ -119,6 +146,13 @@ Nginx 示例：
 location /server/api/ {
   proxy_pass http://127.0.0.1:5198/api/;
   proxy_set_header Host $host;
+}
+
+# 账号中心 BFF 的登录/回调/退出/back-channel logout/会话撤销路由，必须保持 /auth 原路径
+location /auth/ {
+  proxy_pass http://127.0.0.1:5198;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-Proto $scheme;
 }
 
 location /chatServer/ {
@@ -135,7 +169,7 @@ location / {
 }
 ```
 
-> React 使用 BrowserRouter，静态站点必须把未知路径回退到 `index.html`。
+> React 使用 BrowserRouter，静态站点必须把未知路径回退到 `index.html`，但 `/auth/*` 必须优先代理到 xTool Server（否则会被 SPA 回退吃掉）。生产入口是 `https://tthh.top`；HTTP 请求会 301 到 HTTPS，因为 OIDC 的会话 Cookie 只在 HTTPS 下发。
 
 ### pm2
 

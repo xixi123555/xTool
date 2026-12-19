@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any, Dict, Optional
 import socketio
-from app.core.security import authenticate_token
+from app.core.security import authenticate_cookie
 from app.core.settings import settings
 from app.schemas.chat import ChatMessagePart
 from app.services.chat_service import send_agent_reply, send_message, send_rich_message
@@ -21,15 +21,8 @@ async def _broadcast_online_count() -> None:
 
 @sio.event
 async def connect(sid: str, environ: Dict[str, Any], auth: Optional[Dict[str, Any]]):
-    token = ""
-    if auth and isinstance(auth, dict):
-        token = str(auth.get("token") or "")
-    if not token:
-        auth_header = environ.get("HTTP_AUTHORIZATION", "")
-        if auth_header.startswith("Bearer "):
-            token = auth_header.replace("Bearer ", "").strip()
-
-    user = await authenticate_token(token)
+    # 浏览器同源握手会自动带上 xTool BFF 的 HttpOnly 会话 Cookie
+    user = await authenticate_cookie(environ.get("HTTP_COOKIE", ""))
     if not user:
         return False
 
@@ -48,8 +41,8 @@ async def disconnect(sid: str):
 async def on_chat_send(sid: str, payload: Dict[str, Any]):
     session = await sio.get_session(sid)
     user_data = session.get("user", {})
-    user_id = int(user_data.get("id", 0))
-    if user_id <= 0:
+    user_id = str(user_data.get("id") or "")
+    if not user_id:
         await sio.emit("chat:error", {"message": "发送失败"}, to=sid)
         return
 

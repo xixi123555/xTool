@@ -5,7 +5,7 @@ from typing import Protocol, Any, Optional, Dict
 
 @dataclass
 class SkillContext:
-    user_id: int
+    user_id: str
     room_id: str
     message: Optional[str] = None
     metadata: Optional[Dict[str, Any]] = None

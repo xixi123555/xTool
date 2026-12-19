@@ -35,9 +35,9 @@ const rooms = new Map<string, string>();
 interface MatchRow extends RowDataPacket {
   id: string;
   room_code: string;
-  red_user_id: number;
+  red_user_id: string;
   red_name: string;
-  black_user_id: number | null;
+  black_user_id: string | null;
   black_name: string | null;
   status: string;
   end_reason: string | null;
@@ -164,7 +164,7 @@ export function joinOnlineMatch(roomCode: string, player: MatchPlayer): MatchRes
 
 export function playOnlineMove(
   id: string,
-  userId: number,
+  userId: string,
   move: Move,
 ): MatchResult & { record?: MatchState['moves'][number] } {
   const state = matches.get(id);
@@ -174,28 +174,28 @@ export function playOnlineMove(
   return result;
 }
 
-export function resignOnlineMatch(id: string, userId: number): MatchResult {
+export function resignOnlineMatch(id: string, userId: string): MatchResult {
   return apply(id, (state) => resignMatch(state, userId));
 }
 
-export function offerOnlineDraw(id: string, userId: number): MatchResult {
+export function offerOnlineDraw(id: string, userId: string): MatchResult {
   return apply(id, (state) => offerDraw(state, userId));
 }
 
-export function answerOnlineDraw(id: string, userId: number, accept: boolean): MatchResult {
+export function answerOnlineDraw(id: string, userId: string, accept: boolean): MatchResult {
   return apply(id, (state) => answerDraw(state, userId, accept));
 }
 
-export function requestOnlineUndo(id: string, userId: number): MatchResult {
+export function requestOnlineUndo(id: string, userId: string): MatchResult {
   return apply(id, (state) => requestUndo(state, userId));
 }
 
-export function answerOnlineUndo(id: string, userId: number, accept: boolean): MatchResult {
+export function answerOnlineUndo(id: string, userId: string, accept: boolean): MatchResult {
   return apply(id, (state) => answerUndo(state, userId, accept));
 }
 
 /** 同一房间开下一局：棋谱清空，房间码与座位不变 */
-export function rematchOnlineMatch(id: string, userId: number): MatchResult {
+export function rematchOnlineMatch(id: string, userId: string): MatchResult {
   return apply(id, (state) => rematch(state, userId));
 }
 
@@ -205,7 +205,7 @@ export function abandonOnlineMatch(id: string, winner: 'red' | 'black'): MatchRe
 }
 
 /** 我的对局：先给还在下的，再给最近结束的 */
-export function matchesForUser(userId: number, limit = 20): MatchState[] {
+export function matchesForUser(userId: string, limit = 20): MatchState[] {
   return [...matches.values()]
     .filter((state) => state.players.red.id === userId || state.players.black?.id === userId)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

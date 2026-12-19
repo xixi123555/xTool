@@ -1,20 +1,17 @@
 import { LogOut } from 'lucide-react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 
 import { cn } from '../lib/cn';
-import { useAuthStore, isGuest } from '../store/auth';
+import { useAuthStore, isGuest, signOut } from '../store/auth';
 import { visibleNavItems, SETTINGS_ITEM } from '../nav';
 import { Avatar } from '../ui/Controls';
 
 export function Sidebar() {
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
   const groups = visibleNavItems(user);
 
   const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
+    signOut();
   };
 
   return (

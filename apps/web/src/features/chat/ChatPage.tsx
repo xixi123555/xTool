@@ -29,7 +29,6 @@ const PAGE_SIZE = 100;
 
 export function ChatPage() {
   const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [onlineCount, setOnlineCount] = useState(0);
   const [connected, setConnected] = useState(false);
@@ -44,8 +43,8 @@ export function ChatPage() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
-    connectChat(token);
+    if (!user) return;
+    connectChat();
     const unsubscribers = [
       onNewMessage((message) => {
         setMessages((current) => {
@@ -67,10 +66,10 @@ export function ChatPage() {
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       disconnectChat();
     };
-  }, [token]);
+  }, [user]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!user) return;
     setLoading(true);
     fetchChatHistory('public', PAGE_SIZE)
       .then((history) => {
@@ -79,7 +78,7 @@ export function ChatPage() {
       })
       .catch((error) => toast(errorMessage(error, '加载历史消息失败'), 'error'))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [user]);
 
   const loadMore = useCallback(() => {
     if (loading || !hasMore || messages.length === 0) return;
@@ -123,7 +122,7 @@ export function ChatPage() {
           {
             id: agentId,
             room_id: 'public',
-            user_id: 0,
+            user_id: '',
             content_json: [{ type: 'text', text: '思考中…', payload: { text: '思考中…' } }],
             created_at: createdAt,
             username: '智能体',
@@ -241,7 +240,7 @@ export function ChatPage() {
       <div className="min-h-0 flex-1 bg-canvas">
         <MessageList
           messages={messages}
-          currentUserId={user?.id ?? 0}
+          currentUserId={user?.id ?? ''}
           hasMore={hasMore}
           loading={loading}
           onLoadMore={loadMore}

@@ -10,7 +10,8 @@ class Settings(BaseModel):
     host: str = os.getenv("PY_CHAT_HOST", "0.0.0.0")
     port: int = int(os.getenv("PY_CHAT_PORT", "5298"))
     cors_origin: str = os.getenv("PY_CHAT_CORS_ORIGIN", "*")
-    jwt_secret: str = os.getenv("JWT_SECRET", "your_jwt_secret_key")
+    # 浏览器会话由 xTool BFF 验证；这里配置它的当前用户接口（仅本机访问）
+    auth_me_url: str = os.getenv("PY_CHAT_AUTH_ME_URL", "http://127.0.0.1:5198/api/auth/me")
     db_host: str = os.getenv("DB_HOST", "localhost")
     db_port: int = int(os.getenv("DB_PORT", "3306"))
     db_user: str = os.getenv("DB_USER", "root")
@@ -33,7 +34,8 @@ class Settings(BaseModel):
     deepseek_model: str = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
     deepseek_api_key: str = os.getenv("DEEPSEEK_API_KEY", "")
     embedding_model_name: str = os.getenv("PY_CHAT_EMBEDDING_MODEL", "BAAI/bge-small-zh-v1.5")
-    agent_user_id: int = int(os.getenv("PY_CHAT_AGENT_USER_ID", "1"))
+    # 智能体回复在 chat_messages 里使用的用户 id；切到 Keycloak 后需配置成有效 sub
+    agent_user_id: str = os.getenv("PY_CHAT_AGENT_USER_ID", "")
     agent_name: str = os.getenv("PY_CHAT_AGENT_NAME", "智能体")
 
 

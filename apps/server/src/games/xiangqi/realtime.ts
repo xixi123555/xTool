@@ -16,7 +16,7 @@ import {
 } from '@xtool/shared';
 
 import { User } from '../../models/User.js';
-import { verifyToken } from '../../utils/jwt.js';
+import { getSessionFromCookieHeader, hasXtoolAccess } from '../../auth/client.js';
 import * as store from './store.js';
 
 /**
@@ -26,7 +26,7 @@ import * as store from './store.js';
 const DISCONNECT_GRACE_MS = Number(process.env.XIANGQI_DISCONNECT_GRACE_MS ?? 90_000);
 
 interface SessionUser {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -35,7 +35,7 @@ type ActionResult =
   { ok: true; view: MatchView; side: Side | null } | { ok: false; error: MatchErrorCode };
 
 /** 这个连接坐哪一边：以服务端记录为准，客户端不再自己猜 */
-function seatOf(state: MatchState, userId: number): Side | null {
+function seatOf(state: MatchState, userId: string): Side | null {
   return sideOf(state, userId);
 }
 
@@ -82,16 +82,19 @@ function untrackSocket(state: MatchState, socket: Socket): void {
 }
 
 export function attachXiangqiRealtime(io: Server): void {
-  // 握手鉴权：token 从 auth 传，和聊天室一致
+  // 握手鉴权：浏览器同源握手会自动带上账号中心 BFF 的 HttpOnly 会话 Cookie
   io.use(async (socket, next) => {
     try {
-      const token = (socket.handshake.auth as { token?: string } | undefined)?.token;
-      if (!token) {
+      const session = getSessionFromCookieHeader(socket.handshake.headers.cookie);
+      if (!session) {
         next(new Error('未登录'));
         return;
       }
-      const { userId } = verifyToken(token);
-      const user = await User.findById(userId);
+      if (!hasXtoolAccess(session)) {
+        next(new Error('没有权限'));
+        return;
+      }
+      const user = await User.findById(session.user.sub);
       if (!user) {
         next(new Error('用户不存在'));
         return;
@@ -199,7 +202,7 @@ export function attachXiangqiRealtime(io: Server): void {
 
     const simpleAction = (
       event: string,
-      run: (matchId: string, userId: number) => ReturnType<typeof store.resignOnlineMatch>,
+      run: (matchId: string, userId: string) => ReturnType<typeof store.resignOnlineMatch>,
     ): void => {
       socket.on(event, (payload: { matchId?: string } | undefined, ack?: Ack<ActionResult>) => {
         const state = payload?.matchId ? memberState(payload.matchId) : null;

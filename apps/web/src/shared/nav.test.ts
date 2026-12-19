@@ -5,7 +5,7 @@ import type { UserSummary } from '@xtool/shared';
 import { visibleMobileTabs, visibleNavItems } from './nav';
 
 function user(overrides: Partial<UserSummary> = {}): UserSummary {
-  return { id: 1, username: 'someone', user_type: 'normal', ...overrides };
+  return { id: 'user-1', username: 'someone', user_type: 'normal', ...overrides };
 }
 
 const paths = (groups: ReturnType<typeof visibleNavItems>) =>

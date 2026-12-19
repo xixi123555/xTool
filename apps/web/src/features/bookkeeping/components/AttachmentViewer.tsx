@@ -13,7 +13,7 @@ interface AttachmentViewerProps {
   open: boolean;
   mobile: boolean;
   record: BookkeepingRecord | null;
-  currentUserId?: number;
+  currentUserId?: string;
   onClose: () => void;
   onChanged: () => void;
 }

@@ -41,16 +41,13 @@ MCP_HTTP_PATH=/mcp
 # MCP Key（推荐，可选后备，不配置时依赖请求头）
 XTOOL_MCP_KEY=<你的 mcp_key>
 
-# JWT Token（兼容保留，可选后备）
-XTOOL_JWT_TOKEN=
-
 # Dify API Key（可选，网页阅读器专用）
 DIFY_API_KEY=
 ```
 
 ### 获取 MCP Key
 
-1. 使用非路人身份登录 xTool
+1. 用账号中心登录 xTool
 2. 打开设置 -> MCP Key
 3. 点击生成并立即复制（明文只显示一次）
 

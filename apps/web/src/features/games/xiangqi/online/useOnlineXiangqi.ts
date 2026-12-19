@@ -21,6 +21,7 @@ import { useCaptureFlight } from '../captureFlight';
 import { playMoveSound, speakCapture, speakCheck } from '../sound';
 import { readSettings, saveSettings, type GameSettings } from '../settings';
 import type { XiangqiGame } from '../useXiangqiGame';
+import { useAuthStore } from '../../../../shared/store/auth';
 import { fetchMatchView } from './api';
 import { connectChessSocket } from './socket';
 
@@ -98,10 +99,10 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
   // 声音开关随时可能改，用 ref 读，别让 socket 因为改设置重连
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const [cachedId] = useState(readMyId);
-  const [sessionId, setSessionId] = useState<number | null>(null);
-  // 服务端认的身份优先：本地缓存的用户信息可能过期或串号
-  const myId = sessionId ?? cachedId;
+  const currentUser = useAuthStore((state) => state.user);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  // 服务端在每次操作回包里确认的身份优先，其次才是当前登录用户
+  const myId = sessionId ?? currentUser?.id ?? '';
   // 座位以服务端每次操作的返回为准，重连时也会重新确认
   const [seat, setSeat] = useState<Side | null>(null);
 
@@ -164,9 +165,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
 
   // 连接与重连
   useEffect(() => {
-    const token = localStorage.getItem('xtool_token');
-    if (!token) return;
-    const socket = connectChessSocket(token);
+    const socket = connectChessSocket();
     socketRef.current = socket;
 
     const resume = (matchId: string) => {
@@ -187,8 +186,8 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     };
     const onDisconnect = () => setConnected(false);
     const onView = (next: MatchView) => applyView(next);
-    const onSession = (payload: { userId?: number }) => {
-      if (typeof payload?.userId === 'number') setSessionId(payload.userId);
+    const onSession = (payload: { userId?: string }) => {
+      if (typeof payload?.userId === 'string') setSessionId(payload.userId);
     };
 
     socket.on('connect', onConnect);
@@ -391,16 +390,4 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
   };
 
   return game;
-}
-
-/** 当前登录用户的 id：视图里的玩家 id 用它比对，判断自己执红还是执黑 */
-function readMyId(): number {
-  try {
-    const raw = localStorage.getItem('xtool_user');
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as { id?: number };
-    return typeof parsed.id === 'number' ? parsed.id : 0;
-  } catch {
-    return 0;
-  }
 }

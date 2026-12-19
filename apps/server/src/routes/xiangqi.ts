@@ -58,7 +58,7 @@ router.use((req, res, next) => {
  * 模型优先级：用户配置的 DeepSeek 密钥 → 环境变量 DEEPSEEK_API_KEY → 环境变量 ANTHROPIC_API_KEY。
  * 服务端已有 Claude 代理，未配置 DeepSeek 时可以直接复用同一个模型能力。
  */
-async function resolveModel(userId: number): Promise<ModelConfig | null> {
+async function resolveModel(userId: string): Promise<ModelConfig | null> {
   let storedKey = '';
   try {
     const stored = await AppKey.getByUserAndKeyName(userId, 'deepseek');

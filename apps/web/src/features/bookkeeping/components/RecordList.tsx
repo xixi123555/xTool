@@ -8,7 +8,7 @@ import { formatRecordDate, groupRecordsByDate } from '../lib/bookkeeping';
 
 interface RecordListProps {
   records: BookkeepingRecord[];
-  currentUserId?: number;
+  currentUserId?: string;
   onDelete: (record: BookkeepingRecord) => void;
   onViewAttachments: (record: BookkeepingRecord) => void;
   compact?: boolean;

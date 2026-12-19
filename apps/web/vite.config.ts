@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 /**
  * 开发环境统一通过 Vite 代理访问后端：
  * - /api        -> 5198（Node 业务服务）
+ * - /auth       -> 5198（账号中心 BFF 的 OIDC 登录/回调/退出路由）
  * - /chatServer -> 5298（Python 聊天服务，含 WebSocket）
  *
  * 生产环境由反向代理提供同路径，因此前端不感知部署地址。
@@ -26,6 +27,10 @@ export default defineConfig({
         target: 'http://localhost:5198',
         changeOrigin: true,
         ws: true,
+      },
+      '/auth': {
+        target: 'http://localhost:5198',
+        changeOrigin: true,
       },
       '/chatServer': {
         target: 'http://localhost:5298',

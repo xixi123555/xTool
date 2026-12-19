@@ -36,12 +36,11 @@ const pool = mysql.createPool(dbConfig);
  */
 export async function initDatabase(): Promise<void> {
   try {
-    // 创建用户表
+    // 创建用户表。id 保存独立用户系统（Keycloak）的 sub；本地不再保存密码。
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS users (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        username VARCHAR(50) UNIQUE NOT NULL,
-        password VARCHAR(255) NOT NULL,
+        id VARCHAR(64) PRIMARY KEY COMMENT 'Keycloak sub',
+        username VARCHAR(50) NOT NULL COMMENT '展示名，来自账号中心昵称',
         email VARCHAR(100),
         avatar TEXT,
         user_type ENUM('normal', 'guest') DEFAULT 'normal',
@@ -69,7 +68,7 @@ export async function initDatabase(): Promise<void> {
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS app_keys (
         id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
+        user_id VARCHAR(64) NOT NULL,
         key_name VARCHAR(100) NOT NULL,
         app_key VARCHAR(255) NOT NULL,
         workflow_type VARCHAR(50) NOT NULL,
@@ -101,7 +100,7 @@ export async function initDatabase(): Promise<void> {
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS appsetting (
         id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
+        user_id VARCHAR(64) NOT NULL,
         theme VARCHAR(20) DEFAULT 'system' COMMENT '主题配置：light / dark / system',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -128,7 +127,7 @@ export async function initDatabase(): Promise<void> {
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS mcp_keys (
         id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
+        user_id VARCHAR(64) NOT NULL,
         key_hash VARCHAR(64) NOT NULL COMMENT 'SHA-256 hash（明文不落库）',
         key_hint VARCHAR(50) NOT NULL COMMENT '用于列表展示的掩码信息',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -143,7 +142,7 @@ export async function initDatabase(): Promise<void> {
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS todo_cards (
         id VARCHAR(100) PRIMARY KEY,
-        user_id INT NOT NULL,
+        user_id VARCHAR(64) NOT NULL,
         name VARCHAR(255) NOT NULL,
         starred BOOLEAN DEFAULT FALSE,
         tags JSON,
@@ -177,7 +176,7 @@ export async function initDatabase(): Promise<void> {
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS bookkeeping_records (
         id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL COMMENT '创建者，支持多人共同维护',
+        user_id VARCHAR(64) NOT NULL COMMENT '创建者，支持多人共同维护',
         purpose VARCHAR(100) NOT NULL COMMENT '用途/分类',
         description VARCHAR(500) DEFAULT '' COMMENT '说明/备注',
         amount DECIMAL(12,2) NOT NULL COMMENT '金额',
@@ -236,7 +235,7 @@ export async function initDatabase(): Promise<void> {
       CREATE TABLE IF NOT EXISTS chat_messages (
         id INT AUTO_INCREMENT PRIMARY KEY,
         room_id VARCHAR(100) NOT NULL DEFAULT 'public' COMMENT '聊天室ID，默认公共聊天室',
-        user_id INT NOT NULL COMMENT '发送者',
+        user_id VARCHAR(64) NOT NULL COMMENT '发送者',
         content_json JSON NOT NULL COMMENT '消息内容 parts 结构，如 [{"type":"text","text":"hello"}]',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -250,9 +249,9 @@ export async function initDatabase(): Promise<void> {
       CREATE TABLE IF NOT EXISTS xiangqi_matches (
         id VARCHAR(40) PRIMARY KEY,
         room_code VARCHAR(8) NOT NULL COMMENT '房间码，房主念给朋友',
-        red_user_id INT NOT NULL,
+        red_user_id VARCHAR(64) NOT NULL,
         red_name VARCHAR(50) NOT NULL,
-        black_user_id INT NULL,
+        black_user_id VARCHAR(64) NULL,
         black_name VARCHAR(50) NULL,
         status VARCHAR(16) NOT NULL COMMENT 'waiting/playing/red-win/black-win/draw',
         end_reason VARCHAR(16) NULL COMMENT 'checkmate/resign/draw-agreed/abandoned',

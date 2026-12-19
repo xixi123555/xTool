@@ -3,11 +3,14 @@ import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from '../shared/layout/AppLayout';
 import { PageLoading } from '../shared/ui/Page';
-import { HomeRedirect, PublicOnly, RequireAuth, RequireBookkeeping, RequireMember } from './guards';
+import {
+  HomeRedirect,
+  LoginRedirect,
+  RequireAuth,
+  RequireBookkeeping,
+  RequireMember,
+} from './guards';
 
-const LoginPage = lazy(() =>
-  import('../features/auth/LoginPage').then((module) => ({ default: module.LoginPage })),
-);
 const BookkeepingPage = lazy(() =>
   import('../features/bookkeeping/BookkeepingPage').then((module) => ({
     default: module.BookkeepingPage,
@@ -71,9 +74,7 @@ export function AppRouter() {
   return (
     <Suspense fallback={<PageLoading />}>
       <Routes>
-        <Route element={<PublicOnly />}>
-          <Route path="/login" element={<LoginPage />} />
-        </Route>
+        <Route path="/login" element={<LoginRedirect />} />
 
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>

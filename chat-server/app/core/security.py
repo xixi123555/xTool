@@ -1,15 +1,27 @@
+"""
+chat-server 的用户鉴权。
+
+浏览器请求走账号中心 BFF 的服务端会话 Cookie：把 Cookie 原样交给 xTool Server 的
+/api/auth/me 校验（会话只存在它的内存里），拿到 Keycloak sub 后再查本地资料镜像。
+MCP 客户端没有 Cookie，继续使用 Authorization: Bearer <mcp_key>。
+旧的自签 JWT 已随用户系统切换废弃。
+"""
 from __future__ import annotations
+
+import asyncio
 import hashlib
-import jwt
+import json
+import urllib.request
+from typing import Any, Optional
+
 import aiomysql
-from typing import Optional
-from fastapi import Header, HTTPException
+from fastapi import HTTPException, Request
 from app.core.settings import settings
 from app.schemas.chat import ChatUser
 from app.db.session import get_pool
 
 
-async def _fetch_user_by_id(user_id: int) -> Optional[ChatUser]:
+async def _fetch_user_by_id(user_id: str) -> Optional[ChatUser]:
     pool = await get_pool()
     async with pool.acquire() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cur:
@@ -40,36 +52,48 @@ async def _fetch_user_by_mcp_key(token: str) -> Optional[ChatUser]:
             return ChatUser(**row) if row else None
 
 
-async def authenticate_bearer(authorization: Optional[str] = Header(default=None)) -> ChatUser:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="未提供认证令牌")
-    token = authorization.replace("Bearer ", "").strip()
-    if not token:
-        raise HTTPException(status_code=401, detail="无效的认证令牌")
-
+def _request_bff_user(cookie_header: str) -> Optional[dict[str, Any]]:
+    """同步请求 xTool BFF 的当前用户接口；由调用方放进线程池执行。"""
+    request = urllib.request.Request(
+        settings.auth_me_url,
+        headers={"Cookie": cookie_header, "Accept": "application/json"},
+    )
     try:
-        decoded = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
-        user_id = int(decoded.get("userId"))
-        user = await _fetch_user_by_id(user_id)
-        if user:
-            return user
+        with urllib.request.urlopen(request, timeout=3) as response:
+            payload = json.loads(response.read().decode("utf-8"))
     except Exception:
-        pass
-
-    mcp_user = await _fetch_user_by_mcp_key(token)
-    if mcp_user:
-        return mcp_user
-    raise HTTPException(status_code=401, detail="无效的认证令牌")
-
-
-async def authenticate_token(token: str) -> Optional[ChatUser]:
-    if not token:
+        # BFF 不可达或返回非 JSON 时按未登录处理，由调用方给出 401
         return None
-    try:
-        decoded = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
-        user = await _fetch_user_by_id(int(decoded.get("userId")))
-        if user:
-            return user
-    except Exception:
-        pass
-    return await _fetch_user_by_mcp_key(token)
+    user = payload.get("user") if isinstance(payload, dict) else None
+    if isinstance(user, dict) and isinstance(user.get("id"), str):
+        return user
+    return None
+
+
+async def _fetch_user_by_cookie(cookie_header: Optional[str]) -> Optional[ChatUser]:
+    if not cookie_header or "xtool_sid=" not in cookie_header:
+        return None
+    payload = await asyncio.to_thread(_request_bff_user, cookie_header)
+    if not payload:
+        return None
+    return await _fetch_user_by_id(payload["id"])
+
+
+async def authenticate_bearer(request: Request) -> ChatUser:
+    authorization = request.headers.get("authorization")
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.replace("Bearer ", "").strip()
+        if token:
+            mcp_user = await _fetch_user_by_mcp_key(token)
+            if mcp_user:
+                return mcp_user
+
+    user = await _fetch_user_by_cookie(request.headers.get("cookie"))
+    if user:
+        return user
+    raise HTTPException(status_code=401, detail="需要登录")
+
+
+async def authenticate_cookie(cookie_header: str) -> Optional[ChatUser]:
+    """socket.io 握手用：从 HTTP_COOKIE 请求头验证 BFF 会话。"""
+    return await _fetch_user_by_cookie(cookie_header)

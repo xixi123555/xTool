@@ -65,7 +65,7 @@ export function requireAuth(): void {
   const token = getEffectiveToken();
   if (!token) {
     throw new Error(
-      '未提供认证信息：请在请求头中携带 Bearer token 或 mcp-key，或在环境变量中配置 XTOOL_MCP_KEY / XTOOL_JWT_TOKEN',
+      '未提供认证信息：请在请求头中携带 mcp-key 或 Bearer <mcp_key>，或在环境变量中配置 XTOOL_MCP_KEY',
     );
   }
 }

@@ -70,7 +70,7 @@ def _chat_completion(messages: List[Dict[str, Any]], temperature: float = 0.2) -
         )
 
 
-async def send_message(user_id: int, text: str, room_id: Optional[str] = None) -> ChatMessage:
+async def send_message(user_id: str, text: str, room_id: Optional[str] = None) -> ChatMessage:
     room = room_id or settings.default_room
     part = build_text_part(text)
     msg = await create_message(room, user_id, [part])
@@ -79,7 +79,7 @@ async def send_message(user_id: int, text: str, room_id: Optional[str] = None) -
 
 
 async def send_rich_message(
-    user_id: int, parts: List[ChatMessagePart], room_id: Optional[str] = None
+    user_id: str, parts: List[ChatMessagePart], room_id: Optional[str] = None
 ) -> ChatMessage:
     room = room_id or settings.default_room
     normalized = normalize_parts(parts)
@@ -455,7 +455,7 @@ def _try_answer_amount_from_sources(question: str, sources: List[RagSource]) -> 
 
 
 async def send_agent_reply(
-    requester_user_id: int,
+    requester_user_id: str,
     question: str,
     room_id: Optional[str] = None,
     include_sources: bool = True,

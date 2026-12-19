@@ -9,7 +9,8 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 export type UserRole = 'normal' | 'guest';
 
 export interface UserSummary {
-  id: number;
+  /** 独立用户系统的用户 ID（Keycloak sub） */
+  id: string;
   username: string;
   email?: string | null;
   avatar?: string | null;
@@ -22,7 +23,7 @@ export type BookkeepingType = 'expense' | 'income';
 
 export interface BookkeepingRecord {
   id: number;
-  user_id: number;
+  user_id: string;
   purpose: string;
   description: string;
   amount: number;
@@ -66,7 +67,7 @@ export interface TodoItem {
 
 export interface TodoCard {
   id: string;
-  user_id: number;
+  user_id: string;
   name: string;
   starred: boolean;
   tags: string[];

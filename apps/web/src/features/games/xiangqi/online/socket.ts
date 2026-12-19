@@ -1,5 +1,5 @@
 /**
- * 在线对弈的 socket 连接：与 HTTP 接口同源，鉴权复用登录 token。
+ * 在线对弈的 socket 连接：与 HTTP 接口同源，鉴权靠账号中心 BFF 的 HttpOnly 会话 Cookie。
  */
 import { io, type Socket } from 'socket.io-client';
 
@@ -14,9 +14,9 @@ export function chessSocketPath(): string {
   return `${pathname}/socket.io`;
 }
 
-export function connectChessSocket(token: string): Socket {
+export function connectChessSocket(): Socket {
   return io(window.location.origin, {
-    auth: { token },
+    withCredentials: true,
     path: chessSocketPath(),
     transports: ['websocket', 'polling'],
     reconnection: true,

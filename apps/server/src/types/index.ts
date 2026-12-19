@@ -7,9 +7,9 @@ export type UserType = 'normal' | 'guest';
 
 // 用户接口
 export interface User {
-  id: number;
+  /** Keycloak 的 sub，本地只保留资料镜像 */
+  id: string;
   username: string;
-  password?: string;
   email?: string | null;
   avatar?: string | null;
   user_type: UserType;
@@ -20,7 +20,7 @@ export interface User {
 // AppKey 接口
 export interface AppKey {
   id: number;
-  user_id: number;
+  user_id: string;
   key_name: string;
   app_key: string;
   workflow_type: string;
@@ -32,7 +32,7 @@ export interface AppKey {
 // 应用配置接口
 export interface AppSetting {
   id: number;
-  user_id: number;
+  user_id: string;
   theme?: 'light' | 'dark' | 'system'; // 主题配置：light / dark / system
   created_at?: Date;
   updated_at?: Date;
@@ -41,7 +41,7 @@ export interface AppSetting {
 // MCP Key 接口（明文不落库，接口只返回掩码/创建时间）
 export interface McpKey {
   id: number;
-  user_id: number;
+  user_id: string;
   key_hash?: string;
   key_hint: string;
   created_at?: Date;
@@ -62,7 +62,7 @@ export interface TodoItem {
 // 待办事项卡片接口
 export interface TodoCard {
   id: string;
-  user_id: number;
+  user_id: string;
   name: string;
   starred: boolean;
   tags: string[];
@@ -70,11 +70,6 @@ export interface TodoCard {
   created_at: number;
   updated_at: number;
   items?: TodoItem[];
-}
-
-// JWT Payload
-export interface JWTPayload {
-  userId: number;
 }
 
 // Express Request 扩展

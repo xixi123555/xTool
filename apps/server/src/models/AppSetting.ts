@@ -8,7 +8,7 @@ export class AppSetting {
   /**
    * 获取用户的应用配置
    */
-  static async getByUserId(userId: number): Promise<AppSettingType | null> {
+  static async getByUserId(userId: string): Promise<AppSettingType | null> {
     const [rows] = (await pool.execute('SELECT * FROM appsetting WHERE user_id = ?', [userId])) as [
       AppSettingType[],
       any,
@@ -20,7 +20,7 @@ export class AppSetting {
    * 创建或更新用户的应用配置
    */
   static async upsert(
-    userId: number,
+    userId: string,
     config: { theme?: 'light' | 'dark' | 'system' },
   ): Promise<void> {
     const theme = config.theme || 'system';
@@ -35,7 +35,7 @@ export class AppSetting {
   /**
    * 获取用户的配置，如果不存在则返回默认配置
    */
-  static async getOrCreateDefault(userId: number): Promise<AppSettingType> {
+  static async getOrCreateDefault(userId: string): Promise<AppSettingType> {
     let setting = await this.getByUserId(userId);
 
     if (!setting) {

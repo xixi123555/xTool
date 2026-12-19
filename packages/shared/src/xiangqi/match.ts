@@ -24,7 +24,7 @@ export type MatchErrorCode =
   | 'match-not-ended';
 
 export interface MatchPlayer {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -74,7 +74,7 @@ export function createRoomCode(random: () => number = Math.random): string {
   return code;
 }
 
-export function sideOf(state: MatchState, userId: number): Side | null {
+export function sideOf(state: MatchState, userId: string): Side | null {
   if (state.players.red.id === userId) return 'red';
   if (state.players.black?.id === userId) return 'black';
   return null;
@@ -128,7 +128,7 @@ export function joinMatch(
 /** 走一手：只允许本人回合的合法着法 */
 export function playMove(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   move: Move,
   now = new Date().toISOString(),
 ): MatchResult & { record?: MoveRecord } {
@@ -178,7 +178,7 @@ function toMatchStatus(status: GameStatus): MatchStatus {
 /** 认输：对手赢 */
 export function resignMatch(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   now = new Date().toISOString(),
 ): MatchResult {
   const side = sideOf(state, actorId);
@@ -200,7 +200,7 @@ export function resignMatch(
 /** 提和 */
 export function offerDraw(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   now = new Date().toISOString(),
 ): MatchResult {
   const side = sideOf(state, actorId);
@@ -212,7 +212,7 @@ export function offerDraw(
 /** 答复和棋 */
 export function answerDraw(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   accept: boolean,
   now = new Date().toISOString(),
 ): MatchResult {
@@ -237,7 +237,7 @@ export function answerDraw(
 /** 请求悔棋：由对方决定是否同意 */
 export function requestUndo(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   now = new Date().toISOString(),
 ): MatchResult {
   const side = sideOf(state, actorId);
@@ -253,7 +253,7 @@ export function requestUndo(
  */
 export function answerUndo(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   accept: boolean,
   now = new Date().toISOString(),
 ): MatchResult {
@@ -280,7 +280,7 @@ export function answerUndo(
  */
 export function rematch(
   state: MatchState,
-  actorId: number,
+  actorId: string,
   now = new Date().toISOString(),
 ): MatchResult {
   const side = sideOf(state, actorId);

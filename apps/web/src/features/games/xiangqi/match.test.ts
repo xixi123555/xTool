@@ -20,8 +20,8 @@ import {
   type MatchState,
 } from '@xtool/shared';
 
-const ALICE = { id: 1, name: 'alice' };
-const BOB = { id: 2, name: 'bob' };
+const ALICE = { id: 'alice-1', name: 'alice' };
+const BOB = { id: 'bob-2', name: 'bob' };
 
 function newMatch(): MatchState {
   return createMatch({ id: 'm1', roomCode: 'ABC123', creator: ALICE });
@@ -33,7 +33,7 @@ function started(): MatchState {
   return joined.state;
 }
 
-function play(state: MatchState, userId: number, from: [number, number], to: [number, number]) {
+function play(state: MatchState, userId: string, from: [number, number], to: [number, number]) {
   const result = playMove(state, userId, {
     from: { x: from[0], y: from[1] },
     to: { x: to[0], y: to[1] },
@@ -66,7 +66,7 @@ describe('在线对局状态机', () => {
 
   it('第三个人进不来', () => {
     const state = started();
-    expect(joinMatch(state, { id: 3, name: 'carol' })).toEqual({
+    expect(joinMatch(state, { id: 'carol-3', name: 'carol' })).toEqual({
       ok: false,
       error: 'not-waiting',
     });
@@ -214,7 +214,7 @@ describe('在线对局状态机', () => {
     expect(rematch(newMatch(), ALICE.id)).toEqual({ ok: false, error: 'not-waiting' });
     const over = resignMatch(started(), ALICE.id);
     if (!over.ok) throw new Error(over.error);
-    expect(rematch(over.state, 999)).toEqual({ ok: false, error: 'not-member' });
+    expect(rematch(over.state, 'nobody-999')).toEqual({ ok: false, error: 'not-member' });
   });
 
   it('视图只暴露对局需要的信息', () => {

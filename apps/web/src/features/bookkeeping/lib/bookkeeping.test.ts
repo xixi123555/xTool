@@ -22,7 +22,7 @@ function record(
     Pick<BookkeepingRecord, 'id' | 'amount' | 'type' | 'record_date'>,
 ): BookkeepingRecord {
   return {
-    user_id: 1,
+    user_id: 'user-1',
     purpose: '餐饮',
     description: '',
     created_at: `${partial.record_date}T10:00:00.000Z`,

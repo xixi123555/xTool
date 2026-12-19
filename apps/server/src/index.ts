@@ -7,6 +7,7 @@ import { Server as SocketServer } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { initDatabase } from './config/database.js';
+import { auth } from './auth/client.js';
 import authRoutes from './routes/auth.js';
 import appKeyRoutes from './routes/appKey.js';
 import appSettingRoutes from './routes/appSetting.js';
@@ -27,6 +28,8 @@ const app = express();
 const PORT = process.env.PORT || 5198;
 
 // 中间件
+// SDK 的 /auth/* 路由自带 body/cookie 解析，必须先于全局 body parser 挂载。
+app.use(auth.router);
 app.use(cors());
 // 头像以 base64 提交，放宽 JSON 体积上限
 app.use(express.json({ limit: '5mb' }));

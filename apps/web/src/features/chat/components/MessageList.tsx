@@ -6,7 +6,7 @@ import { MessageItem } from './MessageItem';
 
 interface MessageListProps {
   messages: ChatMessage[];
-  currentUserId: number;
+  currentUserId: string;
   hasMore: boolean;
   loading: boolean;
   onLoadMore: () => void;

@@ -26,7 +26,7 @@ export class Todo {
   /**
    * 获取用户的所有待办卡片（包含未删除的项）
    */
-  static async getCardsByUserId(userId: number): Promise<TodoCard[]> {
+  static async getCardsByUserId(userId: string): Promise<TodoCard[]> {
     const [cards] = (await pool.execute(
       `SELECT id, user_id, name, starred, tags, deleted, created_at, updated_at 
        FROM todo_cards 
@@ -73,7 +73,7 @@ export class Todo {
    * 创建待办卡片
    */
   static async createCard(
-    userId: number,
+    userId: string,
     card: { id: string; name: string; starred?: boolean; tags?: string[] },
   ): Promise<void> {
     await pool.execute(
@@ -96,7 +96,7 @@ export class Todo {
    */
   static async updateCard(
     cardId: string,
-    userId: number,
+    userId: string,
     updates: { name?: string; starred?: boolean; tags?: string[] },
   ): Promise<void> {
     const fields: string[] = [];
@@ -174,7 +174,7 @@ export class Todo {
   /**
    * 逻辑删除待办卡片
    */
-  static async deleteCard(cardId: string, userId: number): Promise<void> {
+  static async deleteCard(cardId: string, userId: string): Promise<void> {
     await pool.execute(
       `UPDATE todo_cards SET deleted = TRUE, updated_at = ? WHERE id = ? AND user_id = ?`,
       [Date.now(), cardId, userId],

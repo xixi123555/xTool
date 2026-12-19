@@ -5,7 +5,7 @@ import pool from '../config/database.js';
 
 export interface BookkeepingRecord {
   id: number;
-  user_id: number;
+  user_id: string;
   purpose: string;
   description: string;
   amount: number;
@@ -73,7 +73,7 @@ export class Bookkeeping {
    * 创建记账记录（使用服务器当前时间，record_date 为当日，created_at 为时间戳）
    */
   static async create(
-    userId: number,
+    userId: string,
     record: { purpose: string; description?: string; amount: number; type: 'expense' | 'income' },
   ): Promise<number> {
     const [result] = (await pool.execute(
@@ -90,7 +90,7 @@ export class Bookkeeping {
    */
   static async update(
     id: number,
-    userId: number,
+    userId: string,
     updates: {
       purpose?: string;
       description?: string;
@@ -130,7 +130,7 @@ export class Bookkeeping {
   /**
    * 删除记账记录（仅创建者可删除）
    */
-  static async delete(id: number, userId: number): Promise<void> {
+  static async delete(id: number, userId: string): Promise<void> {
     await pool.execute(`DELETE FROM bookkeeping_records WHERE id = ? AND user_id = ?`, [
       id,
       userId,

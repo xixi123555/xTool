@@ -1,30 +1,57 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
-import { saveLoginRedirect } from '../shared/lib/redirect';
-import { useAuthStore } from '../shared/store/auth';
+import { goToLogin, signOut, useAuthStore } from '../shared/store/auth';
+import { PageLoading } from '../shared/ui/Page';
 
+/**
+ * 未登录时整页跳到 /auth/login?returnTo=<当前地址>，由账号中心完成登录后原路返回。
+ * 这里不能用前端路由跳转：/auth/* 是后端 SDK 路由，需要浏览器真正发起请求。
+ */
 export function RequireAuth() {
   const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
+  const forbidden = useAuthStore((state) => state.forbidden);
+  const ready = useAuthStore((state) => state.ready);
   const location = useLocation();
-  const authenticated = Boolean(user && token);
+  const target = `${location.pathname}${location.search}${location.hash}`;
 
   useEffect(() => {
-    if (!authenticated) {
-      saveLoginRedirect(`${location.pathname}${location.search}${location.hash}`);
-    }
-  }, [authenticated, location]);
+    if (ready && !user && !forbidden) goToLogin(target);
+  }, [ready, user, forbidden, target]);
 
-  if (!authenticated) return <Navigate to="/login" replace />;
+  if (ready && !user && forbidden) return <NoAccess />;
+  if (!ready || !user) return <PageLoading />;
   return <Outlet />;
 }
 
-export function PublicOnly() {
-  const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
-  if (user && token) return <Navigate to="/bookkeeping" replace />;
-  return <Outlet />;
+/** 账号中心登录成功但没有被授予 xTool 访问角色时的提示页 */
+function NoAccess() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-canvas p-6">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
+        <h1 className="text-xl font-semibold text-fg">这个账号还没有 xTool 的访问权限</h1>
+        <p className="mt-3 text-sm leading-6 text-subtle">
+          请换一个已开通权限的账号登录，或联系管理员。
+        </p>
+        <div className="mt-6 flex justify-center">
+          <button type="button" className="btn-primary" onClick={() => signOut()}>
+            换一个账号
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 旧 /login 书签：统一去账号中心登录，登录后回首页 */
+export function LoginRedirect() {
+  const forbidden = useAuthStore((state) => state.forbidden);
+  const ready = useAuthStore((state) => state.ready);
+  useEffect(() => {
+    if (ready && !forbidden) goToLogin('/');
+  }, [ready, forbidden]);
+  if (forbidden) return <NoAccess />;
+  return <PageLoading />;
 }
 
 /** 只有白名单账号能进记账：没权限的账号直接送去待办，页面和接口都不给数据 */

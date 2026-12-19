@@ -2,13 +2,13 @@
  * 功能可见性白名单。
  *
  * 记账只开放给指定账号：名单从 BOOKKEEPING_ALLOWED_USERS 读取，
- * 逗号分隔，支持用户名或用户 id（忽略大小写）；留空表示不限制，
- * 本地开发默认全开，生产在 .env 里写死允许的账号。
+ * 逗号分隔，支持用户名或用户 id（Keycloak sub，忽略大小写）；留空表示不限制。
+ * 用户系统切换后生产名单使用两个 Keycloak sub，不再使用旧的数字 id。
  */
 import type { UserSummary } from '@xtool/shared';
 
 interface Identity {
-  id: number;
+  id: string;
   username: string;
 }
 
@@ -34,7 +34,7 @@ export function canUseBookkeeping(user: Identity | null | undefined): boolean {
 
 /** 下发给前端的用户信息：带上功能权限，前端据此隐藏菜单和路由 */
 export function toPublicUser(user: {
-  id: number;
+  id: string;
   username: string;
   email?: string | null;
   avatar?: string | null;

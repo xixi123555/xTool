@@ -15,7 +15,7 @@ export interface BookkeepingViewProps {
   filterType: RecordFilterType;
   purposeFilter: string;
   keyword: string;
-  currentUserId?: number;
+  currentUserId?: string;
   submitting: boolean;
   onFilterTypeChange: (value: RecordFilterType) => void;
   onPurposeFilterChange: (value: string) => void;

@@ -22,12 +22,13 @@ function notifyConnection(connected: boolean): void {
   handlers.connection.forEach((handler) => handler(connected));
 }
 
-export function connectChat(token: string): Socket {
+export function connectChat(): Socket {
   if (socket?.connected) return socket;
   socket?.disconnect();
 
   socket = io(SOCKET_URL, {
-    auth: { token },
+    // 同源握手会自动带上账号中心 BFF 的 HttpOnly 会话 Cookie
+    withCredentials: true,
     transports: ['websocket', 'polling'],
     reconnection: true,
     reconnectionDelay: 2000,

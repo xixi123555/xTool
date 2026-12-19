@@ -22,7 +22,7 @@ export class McpKey {
    * 为用户生成一个 MCP Key（明文只返回一次）
    */
   static async createForUser(
-    userId: number,
+    userId: string,
   ): Promise<{ id: number; key: string; mask: string; created_at: Date }> {
     const [countRows] = (await pool.execute(
       'SELECT COUNT(*) AS cnt FROM mcp_keys WHERE user_id = ?',
@@ -63,7 +63,7 @@ export class McpKey {
    * 列出用户所有 MCP Keys（掩码）
    */
   static async listByUserId(
-    userId: number,
+    userId: string,
   ): Promise<Array<{ id: number; mask: string; created_at: Date }>> {
     const [rows] = (await pool.execute(
       'SELECT id, key_hint, created_at FROM mcp_keys WHERE user_id = ? ORDER BY created_at DESC',
@@ -76,7 +76,7 @@ export class McpKey {
   /**
    * 删除用户指定 MCP Key
    */
-  static async deleteById(id: number, userId: number): Promise<void> {
+  static async deleteById(id: number, userId: string): Promise<void> {
     await pool.execute('DELETE FROM mcp_keys WHERE id = ? AND user_id = ?', [id, userId]);
   }
 

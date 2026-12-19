@@ -25,7 +25,7 @@ def _format_row(row: Dict[str, Any]) -> ChatMessage:
         except Exception:
             raw = [{"type": "text", "text": str(raw)}]
     parts = [ChatMessagePart(**item) for item in (raw or [])]
-    is_agent = int(row.get("user_id") or 0) == int(settings.agent_user_id)
+    is_agent = bool(settings.agent_user_id) and str(row.get("user_id") or "") == settings.agent_user_id
     username = row.get("username") or "未知"
     if is_agent:
         username = settings.agent_name or username
@@ -60,7 +60,7 @@ async def get_by_id(message_id: int) -> Optional[ChatMessage]:
             return _format_row(row) if row else None
 
 
-async def create_message(room_id: str, user_id: int, parts: List[ChatMessagePart]) -> ChatMessage:
+async def create_message(room_id: str, user_id: str, parts: List[ChatMessagePart]) -> ChatMessage:
     payload = [p.model_dump(exclude_none=True) for p in parts]
     pool = await get_pool()
     async with pool.acquire() as conn:
