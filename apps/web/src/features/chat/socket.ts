@@ -2,7 +2,12 @@ import { io, type Socket } from 'socket.io-client';
 
 import type { ChatMessage } from './api';
 
-const SOCKET_URL = import.meta.env.VITE_CHAT_SOCKET_URL ?? '/chatServer';
+// io('/chatServer') 会被 socket.io 当成命名空间（实际连到根 /socket.io）；
+// 同源部署要显式给 path。配置了 VITE_CHAT_SOCKET_URL（如 http://localhost:5298）时走它自己的 /socket.io。
+const CHAT_SOCKET_URL = import.meta.env.VITE_CHAT_SOCKET_URL ?? window.location.origin;
+const CHAT_SOCKET_PATH = import.meta.env.VITE_CHAT_SOCKET_URL
+  ? '/socket.io'
+  : '/chatServer/socket.io';
 
 let socket: Socket | null = null;
 
@@ -26,7 +31,8 @@ export function connectChat(): Socket {
   if (socket?.connected) return socket;
   socket?.disconnect();
 
-  socket = io(SOCKET_URL, {
+  socket = io(CHAT_SOCKET_URL, {
+    path: CHAT_SOCKET_PATH,
     // 同源握手会自动带上账号中心 BFF 的 HttpOnly 会话 Cookie
     withCredentials: true,
     transports: ['websocket', 'polling'],
