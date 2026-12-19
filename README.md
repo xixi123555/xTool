@@ -130,6 +130,8 @@ pnpm build
 
 ## 生产部署
 
+> **这台 1.6GB 内存的服务器不要在线上执行 `pnpm build`**：账号中心 Keycloak 常驻约 550MB，服务器构建会把整机拖到内存耗尽而假死（2026-12-19 实测，只能重启）。发布时在本机构建验证，同步 `apps/web/dist` 到 `/var/www/html/xTool/`，必要时同步各包 `dist`，然后 `pm2 startOrReload ecosystem.config.cjs --update-env && pm2 save`；详见部署 skill 的说明。
+
 ### 静态站点与反向代理
 
 Web 默认按以下路径请求后端（见 `apps/web/src/shared/lib/http.ts` 与 `features/chat/api.ts`）：

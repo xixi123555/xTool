@@ -11,6 +11,8 @@ whenToUse: 当用户要求把 xTool 发布到 39.105.137.213、查看生产状�
 ## 先读这条
 
 - **不要把密码写进命令、日志、提交或对话**。密码只保存在 `~/.config/xtool/deploy.env`（权限 600），由 `~/.zshrc` 自动加载；skill 也会在环境变量缺失时自行 source 这个文件。
+- **不要在服务器上直接跑 `pnpm build`（包括本 skill 的 `deploy`）**：账号中心 Keycloak 常驻约 550MB，这台 1.6GB 机器会在服务器构建阶段内存耗尽整机假死，只能重启恢复（2026-12-19 实测）。构建请放在本机：本地 `pnpm verify` → 上传本机 `apps/web/dist` 并 `rsync -a --delete` 到 `/var/www/html/xTool/` → `pm2 startOrReload ecosystem.config.cjs --update-env && pm2 save` → 健康检查。同时改了 server/mcp/shared 时，把本机构建的 `apps/server/dist`、`apps/mcp/dist`、`packages/shared/dist` 一起同步（服务器上先 `git pull --ff-only` 获取源码，或用 Git 只同步源码）。实在要用原 `deploy`，先临时停掉 `usercenter-*` 服务腾出内存并在完成后启动。
+- 生产入口是 `https://tthh.top`（HTTP 与 IP 访问会 301 到 HTTPS）。`deploy.env` 的探活地址已改为 `http://tthh.top/healthz`（服务器）与 `http://39.105.137.213/healthz`（本机）；`/etc/hosts` 需要 `127.0.0.1 tthh.top`。
 - 发布前默认会执行本地 `pnpm verify`，并要求本地 `HEAD` 已推送到 `origin/main`。不满足就停止，不要用 `--skip-verify` 绕过验证，除非用户明确要求热修。
 - `rollback`、`exec` 会改变生产状态；执行前先向用户确认目标，除非用户已经明确说“直接执行”。
 - 不要把“命令已发出”说成“已发布成功”。以 `health` 输出和 `pm2 list` 为准。
