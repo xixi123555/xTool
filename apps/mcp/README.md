@@ -79,8 +79,22 @@ pnpm --filter @xtool/mcp start
 | `web/read_page`             | 读取网页正文内容         |
 | `chat/send_message`         | 在聊天室发送文本消息     |
 | `chat/list_messages`        | 查询聊天室历史消息       |
+| `app_download/list_apps`    | 查看应用及其安装包       |
+| `app_download/create_app`   | 新建应用并可上传图标     |
+| `app_download/update_app`   | 更新应用介绍或图标       |
+| `app_download/add_package`  | 上传指定系统的安装包     |
 
 > 所有需要认证的操作（记账、待办、网页阅读、聊天）支持两种携带方式：`Authorization: Bearer <token>` 或 `mcp-key: <mcp_key>`。
+
+### 应用下载工具
+
+`app_download/*` 调用业务 API 的 `/api/apps` 接口，管理以下载页展示的应用与安装包：
+
+- `create_app`：传 `name`、`description`，可用 `icon_path`（本机路径）或 `icon_base64` 上传图标；同名应用会返回 409。
+- `update_app`：传 `app_id`，至少提供 `description`、`icon_path`、`icon_base64` 之一。替换图标后旧图标会被清理；应用名称不可修改。
+- `add_package`：传 `app_id`、`platform`（`windows` / `macos` / `android` / `ios`）、`version`，可选 `arch` 与 `filename`；用 `file_path`（本机文件）或 `file_base64` 提供安装包，base64 方式必须带 `filename`。
+- 服务端按文件 SHA-256 去重；只允许与系统匹配的后缀：Windows `exe` / `msi` / `msix` / `appx` / `zip`，macOS `dmg` / `pkg` / `zip`，Android `apk` / `aab`，iOS `ipa`。
+- 图标上限 2 MB，安装包上限 300 MB。MCP HTTP 已为较大的安装包放宽 JSON 请求体上限。
 
 ## Cursor 配置
 

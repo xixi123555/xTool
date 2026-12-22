@@ -1,6 +1,6 @@
 # xTool
 
-xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、知识库、智能体编排、中国象棋与一组常用小工具。
+xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、知识库、智能体编排、中国象棋、应用下载与一组常用小工具。
 
 项目已移除 Electron 桌面端，不再依赖 IPC、剪贴板历史、截图历史与全局快捷键；浏览器访问即可使用，所有页面均为 React。
 
@@ -195,6 +195,13 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 凭据只保存在本机 `~/.config/xtool/deploy.env`（权限 600），不进入仓库；
 变量说明与发布规则见 [skill 文档](.dsh/skills/xtool-deploy/SKILL.md)。
 
+## 应用下载
+
+- 侧栏「工具链 → 应用下载」进入 `/apps`，工具索引也有入口。每张卡片展示应用图标、名称和介绍。
+- 桌面端鼠标移入图标、移动端点按图标后展开安装包选择层，只显示已上传安装包的系统（Windows / macOS / Android / iOS），每个安装包标注格式、版本、架构和大小，点击即可下载。
+- 安装包由 MCP 的 `app_download/*` 工具上传；服务端校验系统与文件后缀、按文件内容 SHA-256 去重并保存文件。管理接口要求登录，列表、图标与下载公开。
+- 图标与安装包保存在 `apps/server/uploads/app-downloads/`，不进入版本库。
+
 ## 记账模块
 
 - **自动设备检测**：`useIsMobile()` 基于 `matchMedia('(max-width: 767px)')`，首帧即确定视图，不闪屏。
@@ -214,6 +221,7 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 | `/ai/code`                                                                                   | 代码助手                             |
 | `/tools`                                                                                     | 工具索引                             |
 | `/tools/json` `/tools/diff` `/tools/translate` `/tools/reader` `/tools/video` `/tools/stock` | 具体工具                             |
+| `/apps`                                                                                      | 应用下载（按系统选择安装包）         |
 | `/games/xiangqi`                                                                             | 中国象棋（双人对弈 / 人机对弈）      |
 | `/settings`                                                                                  | 个人信息、外观、AI 服务密钥、MCP Key |
 

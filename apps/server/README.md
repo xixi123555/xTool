@@ -14,6 +14,7 @@ Express + MySQL，提供认证、记账、待办、MCP Key、AI 服务密钥、�
 - 股票行情代理（授权码只在服务端）
 - Claude 代码助手代理
 - 中国象棋人机对弈：大模型从候选着法中选一手（DeepSeek 密钥优先，未配置时复用 ANTHROPIC_API_KEY；都未配置则前端回退本地引擎）
+- 应用下载：应用资料与图标、Windows / macOS / Android / iOS 安装包上传及下载
 
 ## 环境变量
 
@@ -111,6 +112,21 @@ pnpm --filter @xtool/server typecheck
 - `/api/claude-code/messages`：Claude 流式代理
 - `/api/chess/status`：查询中国象棋大模型是否就绪（`provider` 为 DeepSeek / Claude）
 - `/api/chess/move`：从候选着法中选一手（密钥优先取用户配置，其次 `DEEPSEEK_API_KEY`，最后 `ANTHROPIC_API_KEY`）
+
+### 应用下载
+
+| 方法 | 路径                                            | 说明                                                                          |
+| ---- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| GET  | `/api/apps`                                     | 公开：应用列表及已上传的安装包                                                |
+| GET  | `/api/apps/:appId/icon`                         | 公开：应用图标                                                                |
+| GET  | `/api/apps/:appId/packages/:packageId/download` | 公开：下载安装包（保留原始文件名）                                            |
+| POST | `/api/apps`                                     | 需登录：创建应用（`multipart`：`name`、`description`、可选 `icon`）           |
+| PUT  | `/api/apps/:appId`                              | 需登录：更新介绍或图标（`description`、`icon` 至少其一）                      |
+| POST | `/api/apps/:appId/packages`                     | 需登录：上传安装包（`multipart`：`platform`、`version`、可选 `arch`、`file`） |
+
+- 写入接口要求已登录的 xTool 成员；网页端不提供管理入口，由 MCP 的 `app_download/*` 工具调用。
+- `platform` 支持 `windows` / `macos` / `android` / `ios`，上传时校验文件后缀与系统匹配，并按文件 SHA-256 在应用内去重。
+- 图标上限 2 MB，安装包上限 300 MB；文件保存在 `uploads/app-downloads/`。
 
 ## 说明
 
