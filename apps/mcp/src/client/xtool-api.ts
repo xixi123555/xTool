@@ -98,6 +98,45 @@ export async function apiDel<T = unknown>(path: string): Promise<T> {
   return data;
 }
 
+/**
+ * 以 multipart/form-data 发送请求（上传图标或安装包）。
+ * 不使用 axios 的 JSON 默认 Content-Type，由 fetch 自动生成带 boundary 的请求头。
+ */
+export async function apiSendForm<T = unknown>(
+  method: 'POST' | 'PUT',
+  path: string,
+  form: FormData,
+): Promise<T> {
+  requireAuth();
+  const token = getEffectiveToken();
+  const url = `${config.apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  logger.info(`[API] ${method} ${path} (multipart)`, { fields: [...form.keys()] });
+  try {
+    const response = await fetch(url, { method, headers, body: form });
+    const text = await response.text();
+    let data: unknown = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (!response.ok) {
+      const serverError =
+        data && typeof data === 'object' && 'error' in data
+          ? String((data as { error?: unknown }).error ?? '')
+          : '';
+      throw new Error(`[${response.status}] ${serverError || text.slice(0, 300) || '请求失败'}`);
+    }
+    logger.apiResponse(method, path, response.status);
+    return data as T;
+  } catch (error) {
+    logger.apiError(method, path, error);
+    throw error;
+  }
+}
+
 export async function chatApiGet<T = unknown>(path: string): Promise<T> {
   const { data } = await getClient(config.chatApiBaseUrl).get<T>(path);
   return data;

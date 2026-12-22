@@ -22,6 +22,11 @@ const TodoPage = lazy(() =>
 const ToolsPage = lazy(() =>
   import('../features/tools/ToolsPage').then((module) => ({ default: module.ToolsPage })),
 );
+const AppDownloadPage = lazy(() =>
+  import('../features/apps/AppDownloadPage').then((module) => ({
+    default: module.AppDownloadPage,
+  })),
+);
 const JsonPage = lazy(() =>
   import('../features/tools/json/JsonPage').then((module) => ({ default: module.JsonPage })),
 );
@@ -88,6 +93,7 @@ export function AppRouter() {
             <Route path="/ai/code" element={<CodePage />} />
 
             <Route path="/tools" element={<ToolsPage />} />
+            <Route path="/apps" element={<AppDownloadPage />} />
             <Route path="/tools/json" element={<JsonPage />} />
             <Route path="/tools/diff" element={<DiffPage />} />
             <Route path="/tools/video" element={<VideoPage />} />

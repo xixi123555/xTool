@@ -19,6 +19,7 @@ import claudeCodeRoutes from './routes/claudeCode.js';
 import stockRoutes from './routes/stock.js';
 import xiangqiRoutes from './routes/xiangqi.js';
 import xiangqiOnlineRoutes from './routes/xiangqiOnline.js';
+import appDownloadRoutes from './routes/apps.js';
 import { attachXiangqiRealtime } from './games/xiangqi/realtime.js';
 import { restoreMatches } from './games/xiangqi/store.js';
 
@@ -52,6 +53,7 @@ app.use('/api/claude-code', claudeCodeRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/chess', xiangqiRoutes);
 app.use('/api/chess/online', xiangqiOnlineRoutes);
+app.use('/api/apps', appDownloadRoutes);
 
 // 错误处理
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   ListChecks,
   MessageSquare,
+  PackageOpen,
   Settings,
   Sparkles,
   Swords,
@@ -78,6 +79,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/tools/video', label: '视频转 GIF', icon: Video, guestAllowed: true },
       { path: '/tools/stock', label: '股票', icon: TrendingUp, guestAllowed: true },
     ],
+  },
+  {
+    label: '工具链',
+    items: [{ path: '/apps', label: '应用下载', icon: PackageOpen, guestAllowed: true }],
   },
 ];
 

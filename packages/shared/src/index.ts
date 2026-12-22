@@ -98,3 +98,6 @@ export const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; descr
 
 // 中国象棋内核：前后端共用，服务端据此判定走子合法性
 export * from './xiangqi/index.js';
+
+// 应用下载：平台、大小限制与公共数据结构
+export * from './appDownload.js';

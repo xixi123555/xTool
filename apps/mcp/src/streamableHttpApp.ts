@@ -2,12 +2,15 @@
  * Streamable HTTP MCP Express 应用
  * POST / GET / DELETE 三端点，按 session 维护 transport，支持 Bearer 鉴权
  */
-import { Request, Response, NextFunction } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'node:crypto';
-import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { InMemoryEventStore } from '@modelcontextprotocol/sdk/examples/shared/inMemoryEventStore.js';
+import {
+  hostHeaderValidation,
+  localhostHostValidation,
+} from '@modelcontextprotocol/sdk/server/middleware/hostHeaderValidation.js';
 import { config } from './config.js';
 import { logger } from './logger.js';
 import { createAppMcpServer } from './mcpServerFactory.js';
@@ -138,18 +141,50 @@ async function handleDelete(req: Request, res: Response): Promise<void> {
 
 export function createStreamableHttpApp() {
   const host = config.httpHost;
-  const app = createMcpExpressApp({
-    host,
-    allowedHosts: config.allowedHosts,
-  });
+  const app = express();
+  // 与 SDK 的 createMcpExpressApp 保持一致的 Host 校验，但不使用它默认的 100kb JSON 解析器
+  if (config.allowedHosts && config.allowedHosts.length > 0) {
+    app.use(hostHeaderValidation(config.allowedHosts));
+  } else if (['127.0.0.1', 'localhost', '::1'].includes(host)) {
+    app.use(localhostHostValidation());
+  } else {
+    logger.info('MCP 监听非本机地址且未配置 MCP_ALLOWED_HOSTS，请确认反向代理已校验 Host');
+  }
 
   const path = config.httpPath;
-  app.post(path, requireBearerMiddleware, handlePost);
+  // JSON 解析放在鉴权之后，未认证请求无法触发大请求体分配。
+  // 单独放宽此路由的上限，以免 base64 编码后的安装包被默认的 100kb 拒绝。
+  app.post(
+    path,
+    requireBearerMiddleware,
+    express.json({ limit: `${config.maxJsonBodyMb}mb` }),
+    handlePost,
+  );
   app.get(path, requireBearerMiddleware, handleGet);
   app.delete(path, requireBearerMiddleware, handleDelete);
 
   app.get('/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', sessions: Object.keys(transports).length });
+  });
+
+  // 解析错误（如请求体超过上限）也按 JSON-RPC 错误返回，便于 MCP 客户端展示原因
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const err = error as { status?: number; type?: string; message?: string };
+    const status = typeof err?.status === 'number' ? err.status : 500;
+    let message = 'Internal server error';
+    if (err?.type === 'entity.too.large') {
+      message = `Request body too large: MCP_JSON_BODY_LIMIT is ${config.maxJsonBodyMb} MB (base64 expands files by about 4/3)`;
+    } else if (status === 400) {
+      message = 'Bad Request: invalid JSON body';
+    }
+    logger.error('处理 MCP 请求解析失败', { status, type: err?.type, message: err?.message });
+    if (!res.headersSent) {
+      res.status(status).json({
+        jsonrpc: '2.0',
+        error: { code: -32600, message },
+        id: null,
+      });
+    }
   });
 
   return app;

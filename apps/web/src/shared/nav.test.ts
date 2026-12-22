@@ -35,4 +35,11 @@ describe('导航按功能权限过滤', () => {
     expect(items).toContain('/bookkeeping');
     expect(items).not.toContain('/ai/knowledge');
   });
+
+  it('工具链分组下提供应用下载入口，访客也可查看', () => {
+    const group = visibleNavItems(user()).find((item) => item.label === '工具链');
+    expect(group?.items.map((item) => item.label)).toEqual(['应用下载']);
+    expect(group?.items.map((item) => item.path)).toEqual(['/apps']);
+    expect(paths(visibleNavItems(user({ user_type: 'guest' })))).toContain('/apps');
+  });
 });

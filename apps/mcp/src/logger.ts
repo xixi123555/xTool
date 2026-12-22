@@ -27,7 +27,19 @@ export const logger = {
 
   /** 记录 MCP 工具调用：入参 */
   toolInvoke(toolName: string, args: unknown): void {
-    this.info(`[TOOL] 调用 ${toolName} 入参`, args);
+    // 上传工具的参数里可能带有几百 MB 的 base64，日志里只保留长度与短文本
+    let compact: unknown = args;
+    if (args && typeof args === 'object' && !Array.isArray(args)) {
+      compact = Object.fromEntries(
+        Object.entries(args as Record<string, unknown>).map(([key, value]) => [
+          key,
+          typeof value === 'string' && value.length > 160
+            ? `${value.slice(0, 80)}…(共 ${value.length} 字符)`
+            : value,
+        ]),
+      );
+    }
+    this.info(`[TOOL] 调用 ${toolName} 入参`, compact);
   },
 
   /** 记录 MCP 工具返回 */

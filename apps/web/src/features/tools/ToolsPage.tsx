@@ -4,6 +4,7 @@ import {
   FlaskConical,
   GitCompare,
   Languages,
+  PackageOpen,
   TrendingUp,
   Video,
 } from 'lucide-react';
@@ -13,6 +14,13 @@ import { useAuthStore, isGuest } from '../../shared/store/auth';
 import { Page, PageHeader } from '../../shared/ui/Page';
 
 const TOOLS = [
+  {
+    path: '/apps',
+    title: '应用下载',
+    description: '下载常用应用，选择适合设备的安装包。',
+    icon: PackageOpen,
+    guestAllowed: true,
+  },
   {
     path: '/tools/json',
     title: 'JSON 工具',

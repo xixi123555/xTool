@@ -10,6 +10,12 @@ const getEnv = (key: string, defaultValue?: string): string => {
   return (val || '').trim();
 };
 
+function readMaxBodyMb(): number {
+  const parsed = Number(getEnv('MCP_MAX_BODY_MB', '420'));
+  if (!Number.isFinite(parsed)) return 420;
+  return Math.min(500, Math.max(1, parsed));
+}
+
 export const config = {
   /** xTool Server 基础 URL，如 http://localhost:5198 */
   serverUrl: getEnv('XTOOL_SERVER_URL', 'http://localhost:5198'),
@@ -51,6 +57,12 @@ export const config = {
         .map((h) => h.trim())
         .filter(Boolean)
     : undefined,
+
+  /**
+   * MCP JSON 请求体上限（MB）。上传安装包以 base64 放在 JSON 里，体积约为原文件的 4/3；
+   * 默认 420 MB 可容纳单个 300 MB 的安装包。只放宽 MCP 的解析上限，不影响 xTool Server。
+   */
+  maxJsonBodyMb: readMaxBodyMb(),
 };
 
 /** 获取环境变量后备 token（只接受 MCP Key；旧的本地 JWT 已随用户系统切换废弃） */
