@@ -101,6 +101,7 @@ ANTHROPIC_API_KEY=
 
 xTool 不再维护本地密码、注册、邮箱验证码与自签 JWT：
 
+- 账号中心只在 `https://www.tthh.top/user/` 前缀下提供（`tthh.top/user` 会 308 跳到这里）；`tthh.top`、`www.tthh.top`（301 到 `tthh.top`）和 IP 根入口都进入 xTool。
 - 登录、注册、忘记密码、重设密码都在账号中心（生产 `https://www.tthh.top/user`）完成；xTool 只保留登录入口，整页跳到自己的 `/auth/login?returnTo=<站内原路径>`，登录成功原路返回。
 - `apps/server/src/auth/sdk.ts` 是账号中心 auth-sdk 的拷贝：OIDC 授权码 + PKCE、服务端内存会话（HttpOnly 签名 Cookie `xtool_sid`）、退出、back-channel logout、`/auth/revoke-sessions` 都由它提供。
 - 浏览器不再把任何 Token 存进 localStorage；`GET /api/auth/me` 读取服务端会话并返回用户资料。页面守卫与接口守卫都只认服务端会话。
