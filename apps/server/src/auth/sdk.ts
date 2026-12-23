@@ -325,7 +325,8 @@ export function createAuthClient(options: AuthClientOptions): AuthClient {
       if (req.query.prompt === 'login') parameters.prompt = 'login';
       const url = buildAuthorizationUrl(config, parameters);
       // 统一登录页由账号中心的体验层提供；授权码流程本身仍由 Keycloak 完成。
-      const loginPage = new URL('/login', options.authCenterUrl);
+      // 账号中心可能挂在子路径（例如 /user），不能把地址写死成站点根下的 /login。
+      const loginPage = new URL(`${options.authCenterUrl.replace(/\/+$/, '')}/login`);
       loginPage.searchParams.set('continue', url.href);
       res.redirect(302, loginPage.href);
     } catch (error) {

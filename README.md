@@ -83,7 +83,7 @@ DB_NAME=xtool_db
 
 # 独立用户系统（账号中心 + Keycloak），详见「独立用户系统（账号中心）」
 OIDC_ISSUER=https://www.tthh.top/kc/realms/user-center
-AUTH_CENTER_URL=https://www.tthh.top
+AUTH_CENTER_URL=https://www.tthh.top/user
 XTOOL_WEB_URL=https://tthh.top
 XTOOL_CLIENT_ID=xtool-web
 XTOOL_CLIENT_SECRET=
@@ -101,7 +101,7 @@ ANTHROPIC_API_KEY=
 
 xTool 不再维护本地密码、注册、邮箱验证码与自签 JWT：
 
-- 登录、注册、忘记密码、重设密码都在账号中心（生产 `https://www.tthh.top`）完成；xTool 只保留登录入口，整页跳到自己的 `/auth/login?returnTo=<站内原路径>`，登录成功原路返回。
+- 登录、注册、忘记密码、重设密码都在账号中心（生产 `https://www.tthh.top/user`）完成；xTool 只保留登录入口，整页跳到自己的 `/auth/login?returnTo=<站内原路径>`，登录成功原路返回。
 - `apps/server/src/auth/sdk.ts` 是账号中心 auth-sdk 的拷贝：OIDC 授权码 + PKCE、服务端内存会话（HttpOnly 签名 Cookie `xtool_sid`）、退出、back-channel logout、`/auth/revoke-sessions` 都由它提供。
 - 浏览器不再把任何 Token 存进 localStorage；`GET /api/auth/me` 读取服务端会话并返回用户资料。页面守卫与接口守卫都只认服务端会话。
 - 业务数据的用户外键统一使用 Keycloak `sub`：`users.id` 就是 sub，所有 `user_id` / `red_user_id` / `black_user_id` 列都是 `VARCHAR(64)`。`users` 只保留展示资料镜像（昵称、邮箱、头像来自 Token 声明，登录后同步），不存密码。
