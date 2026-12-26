@@ -4,6 +4,8 @@ import type { BookkeepingRecord } from '@xtool/shared';
 
 import { formatCurrency } from '../../../shared/lib/format';
 import {
+  ALL_TIME_LABEL,
+  ALL_TIME_VALUE,
   computeTotals,
   filterByMonth,
   filterByPurpose,
@@ -11,6 +13,7 @@ import {
   formatMonthLabel,
   formatRecordDate,
   groupRecordsByDate,
+  monthFilterOptions,
   recentMonthOptions,
   sanitizeAmountInput,
   searchRecords,
@@ -58,6 +61,10 @@ describe('bookkeeping selectors', () => {
     expect(filterByMonth(records, '2026-10')).toHaveLength(1);
   });
 
+  it('不限时间时返回全部记录', () => {
+    expect(filterByMonth(records, ALL_TIME_VALUE)).toHaveLength(4);
+  });
+
   it('汇总收入、支出与结余', () => {
     expect(computeTotals(records)).toEqual({ expense: 141.5, income: 200, balance: 58.5 });
   });
@@ -103,6 +110,13 @@ describe('bookkeeping selectors', () => {
     const options = recentMonthOptions(3, new Date('2026-11-24T10:00:00+08:00'));
     expect(options.map((item) => item.value)).toEqual(['2026-11', '2026-10', '2026-09']);
     expect(formatMonthLabel('2026-01')).toBe('2026年1月');
+    expect(formatMonthLabel(ALL_TIME_VALUE)).toBe(ALL_TIME_LABEL);
+  });
+
+  it('时间筛选第一项为不限时间，且不限时间时不显示成月份', () => {
+    const options = monthFilterOptions(3, new Date('2026-11-24T10:00:00+08:00'));
+    expect(options[0]).toEqual({ value: ALL_TIME_VALUE, label: '全部时间' });
+    expect(options.map((item) => item.value)).toEqual(['', '2026-11', '2026-10', '2026-09']);
   });
 
   it('金额按千分位与两位小数展示', () => {

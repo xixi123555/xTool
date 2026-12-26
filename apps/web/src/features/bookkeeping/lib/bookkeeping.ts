@@ -14,6 +14,10 @@ export interface RecordGroup {
   total: number;
 }
 
+/** 时间筛选的空值：不限时间，展示全部记录 */
+export const ALL_TIME_VALUE = '';
+export const ALL_TIME_LABEL = '全部时间';
+
 /** record_date 可能是 YYYY-MM-DD，也可能是完整 ISO 字符串 */
 export function monthOf(value: string): string {
   return value.slice(0, 7);
@@ -32,6 +36,7 @@ export function shiftMonth(monthKey: string, delta: number): string {
 }
 
 export function formatMonthLabel(monthKey: string): string {
+  if (!monthKey) return ALL_TIME_LABEL;
   const [year, month] = monthKey.split('-');
   return `${year}年${Number(month)}月`;
 }
@@ -47,6 +52,15 @@ export function recentMonthOptions(
   });
 }
 
+/** 时间筛选下拉：第一项不限时间，其余是最近月份 */
+export function monthFilterOptions(
+  count = 12,
+  base = new Date(),
+): Array<{ value: string; label: string }> {
+  return [{ value: ALL_TIME_VALUE, label: ALL_TIME_LABEL }, ...recentMonthOptions(count, base)];
+}
+
+/** monthKey 为空表示不限时间，返回全部记录 */
 export function filterByMonth(records: BookkeepingRecord[], monthKey: string): BookkeepingRecord[] {
   if (!monthKey) return records;
   return records.filter((record) => monthOf(record.record_date) === monthKey);

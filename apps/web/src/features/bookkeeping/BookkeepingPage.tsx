@@ -10,6 +10,7 @@ import { BookkeepingDesktop } from './desktop/BookkeepingDesktop';
 import { useBookkeeping } from './hooks/useBookkeeping';
 import { BookkeepingMobile } from './mobile/BookkeepingMobile';
 import {
+  ALL_TIME_VALUE,
   computeTotals,
   currentMonthKey,
   filterByMonth,
@@ -25,7 +26,7 @@ export function BookkeepingPage() {
   const userId = useAuthStore((state) => state.user?.id);
   const bookkeeping = useBookkeeping();
 
-  const [month, setMonth] = useState(currentMonthKey());
+  const [month, setMonth] = useState(ALL_TIME_VALUE);
   const [filterType, setFilterType] = useState<RecordFilterType>('all');
   const [purposeFilter, setPurposeFilter] = useState('全部');
   const [keyword, setKeyword] = useState('');
@@ -84,7 +85,8 @@ export function BookkeepingPage() {
     onViewAttachments: (record: BookkeepingRecord) => setAttachmentRecord(record),
     onAdd: async (input: Parameters<typeof bookkeeping.addRecord>[0]) => {
       const created = await bookkeeping.addRecord(input);
-      if (created) setMonth(currentMonthKey());
+      // 不限时间时新记录已经在列表里；按月查看时跳回本月，保证刚记的一笔可见
+      if (created && month) setMonth(currentMonthKey());
       return created;
     },
   };

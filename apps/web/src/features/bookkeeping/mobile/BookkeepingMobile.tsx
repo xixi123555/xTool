@@ -7,15 +7,19 @@ import { BottomSheet } from '../../../shared/ui/Overlay';
 import { RecordList } from '../components/RecordList';
 import { SummaryCards } from '../components/SummaryCards';
 import { QuickAddForm } from '../components/QuickAddForm';
-import { recentMonthOptions } from '../lib/bookkeeping';
+import { monthFilterOptions } from '../lib/bookkeeping';
 import type { BookkeepingViewProps } from '../viewTypes';
 
 export function BookkeepingMobile(props: BookkeepingViewProps) {
   const [addOpen, setAddOpen] = useState(false);
-  const monthOptions = recentMonthOptions(12);
-  if (!monthOptions.some((option) => option.value === props.month)) {
-    monthOptions.unshift({ value: props.month, label: props.monthLabel });
+  const monthOptions = monthFilterOptions(12);
+  if (props.month && !monthOptions.some((option) => option.value === props.month)) {
+    monthOptions.splice(1, 0, { value: props.month, label: props.monthLabel });
   }
+  const hasFilter =
+    Boolean(props.keyword.trim()) || props.filterType !== 'all' || props.purposeFilter !== '全部';
+  const emptyTitle = hasFilter ? '没有匹配的记录' : props.month ? '这个月还没有记录' : '还没有记录';
+  const emptyDescription = hasFilter ? '换一个筛选条件试试。' : '点右下角的 + 记下第一笔。';
 
   return (
     <Page className="pb-32 pt-4">
@@ -52,7 +56,7 @@ export function BookkeepingMobile(props: BookkeepingViewProps) {
             className="field w-auto py-1.5 text-xs"
             value={props.month}
             onChange={(event) => props.onMonthChange(event.target.value)}
-            aria-label="选择月份"
+            aria-label="选择时间"
           >
             {monthOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -95,8 +99,8 @@ export function BookkeepingMobile(props: BookkeepingViewProps) {
           currentUserId={props.currentUserId}
           onDelete={props.onDelete}
           onViewAttachments={props.onViewAttachments}
-          emptyTitle={props.keyword ? '没有匹配的记录' : '这个月还没有记录'}
-          emptyDescription={props.keyword ? '换一个关键词试试。' : '点右下角的 + 记下第一笔。'}
+          emptyTitle={emptyTitle}
+          emptyDescription={emptyDescription}
         />
       </div>
 
