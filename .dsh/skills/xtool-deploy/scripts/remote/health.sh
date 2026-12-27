@@ -3,7 +3,6 @@
 set +e
 
 HEALTH_URL="${XTOOL_REMOTE_HEALTH_URL:-http://127.0.0.1:5198/health}"
-CHAT_HEALTH_URL="${XTOOL_REMOTE_CHAT_HEALTH_URL:-http://127.0.0.1:5298/health}"
 MCP_HEALTH_URL="${XTOOL_REMOTE_MCP_HEALTH_URL:-http://127.0.0.1:5197/health}"
 WEB_URL="${XTOOL_REMOTE_WEB_URL:-http://127.0.0.1/}"
 
@@ -33,7 +32,6 @@ check_web() {
 }
 
 check_json "server" "$HEALTH_URL"
-check_json "chat" "$CHAT_HEALTH_URL"
 check_json "mcp" "$MCP_HEALTH_URL"
 check_web
 

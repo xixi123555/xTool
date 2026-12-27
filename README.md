@@ -1,6 +1,6 @@
 # xTool
 
-xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、知识库、智能体编排、中国象棋、应用下载与一组常用小工具。
+xTool 是一个纯 Web 的个人效率工作台：记账、待办、代码助手、中国象棋、应用下载与一组常用小工具。
 
 项目已移除 Electron 桌面端，不再依赖 IPC、剪贴板历史、截图历史与全局快捷键；浏览器访问即可使用，所有页面均为 React。
 
@@ -11,7 +11,6 @@ xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、
 | 包管理 / Monorepo | pnpm workspace                                              |
 | Web               | React 18 + TypeScript + Vite + Tailwind CSS + Zustand       |
 | 业务 API          | Node.js + Express + MySQL                                   |
-| 实时聊天          | Python FastAPI + Socket.IO                                  |
 | MCP               | TypeScript + `@modelcontextprotocol/sdk`（Streamable HTTP） |
 | 质量              | ESLint 9 + Prettier + Vitest + `tsc --noEmit`               |
 
@@ -23,12 +22,11 @@ xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、
 │  ├─ web/                 # React Web 应用
 │  │  └─ src/
 │  │     ├─ app/           # 路由、守卫、主题副作用
-│  │     ├─ features/      # 按领域拆分的页面（记账、待办、工具、游戏、聊天、设置）
+│  │     ├─ features/      # 按领域拆分的页面（记账、待办、工具、游戏、代码助手、设置）
 │  │     └─ shared/        # 设计令牌、UI 组件、hooks、HTTP、store
 │  ├─ server/              # Express 业务服务
 │  └─ mcp/                 # MCP Streamable HTTP 服务
 ├─ packages/shared/        # 前后端共享的领域类型与常量
-├─ chat-server/            # Python 实时聊天服务
 ├─ ai/                     # 个人 AI 实验代码，不参与 Web 构建
 ├─ pnpm-workspace.yaml
 └─ ecosystem.config.cjs    # pm2 生产进程配置
@@ -39,7 +37,6 @@ xTool 是一个纯 Web 的个人效率工作台：记账、待办、聊天室、
 - Node.js >= 20.19
 - pnpm 10（`corepack enable` 后会自动使用 `packageManager` 指定的版本）
 - MySQL 8+
-- Python 3.11+（仅聊天室 / 知识库需要）
 
 ## 安装与开发
 
@@ -53,13 +50,11 @@ pnpm dev
 pnpm dev:web      # http://localhost:5199
 pnpm dev:server   # http://localhost:5198
 pnpm dev:mcp      # http://localhost:5197/mcp
-pnpm start:chat-server  # http://localhost:5298
 ```
 
 Web 开发服务器通过 Vite 代理访问后端：
 
 - `/api` → `http://localhost:5198`
-- `/chatServer` → `http://localhost:5298`（含 WebSocket）
 
 ## 环境变量
 
@@ -108,15 +103,14 @@ xTool 不再维护本地密码、注册、邮箱验证码与自签 JWT：
 - 业务数据的用户外键统一使用 Keycloak `sub`：`users.id` 就是 sub，所有 `user_id` / `red_user_id` / `black_user_id` 列都是 `VARCHAR(64)`。`users` 只保留展示资料镜像（昵称、邮箱、头像来自 Token 声明，登录后同步），不存密码。
 - xTool 在账号中心 `config/apps.yml` 登记为 `xtool-web`（apiAudience `xtool-api`）；只有被授予 `xtool-web.member` Client Role 的账号才能使用，`defaultRoles: []`（新注册账号默认没有 xTool 权限）。授权/撤销用账号中心的 `pnpm grant-role <用户名或邮箱> xtool-web member [--revoke]`，改完需要重新登录。
 - 环境变量见 `apps/server/.env.example`：`OIDC_ISSUER`、`AUTH_CENTER_URL`、`XTOOL_WEB_URL`、`XTOOL_CLIENT_ID`、`XTOOL_CLIENT_SECRET`、`XTOOL_API_AUDIENCE`、`XTOOL_COOKIE_SECRET`（xTool BFF 自己的 Cookie 签名密钥）、`INTERNAL_HOOK_SECRET`（与账号中心相同）、`XTOOL_SESSION_TTL_MS`。
-- chat-server 的浏览器请求把 Cookie 原样交给 xTool Server 的 `/api/auth/me` 校验（`PY_CHAT_AUTH_ME_URL`，默认 `http://127.0.0.1:5198/api/auth/me`）；MCP 仍用 MCP Key。`PY_CHAT_AGENT_USER_ID` 需配置为有效的 `users.id`（Keycloak sub）。旧的 `JWT_SECRET` 与 `XTOOL_JWT_TOKEN` 不再参与认证。
 - `BOOKKEEPING_ALLOWED_USERS` 里写用户名或 Keycloak sub（用户系统切换后不再用旧数字 id）。当前生产只有两个 sub 在名单里。
 
 ### 路人身份登录
 
 - 账号中心统一登录页为 `xtool-web`（`config/apps.yml` 中 `allowGuest: true`，并声明 `guest` 角色）显示「路人身份登录」：点一下即可，不用输入账号密码。已有正式账号的 SSO 会话时仍直接按正常用户登录；`xtool-web.member` 优先于 `xtool-web.guest`。
 - 每次路人登录由账号中心在 Keycloak 创建一个独立的 `guest_<随机>` 账号（显示名「路人XXXX」、独立 `sub`），只授予 `xtool-web.guest` 角色，不授予 `member`，也不写入账号中心的「最近账号」。xTool 的 `xtoolUserType()` 按 Token 的 `roles` 识别 `guest`，`User.ensureFromAuth()` 把 `users.user_type` 记为 `guest`（已有账号角色变化会同步）。
-- 路人可用：待办、聊天室（不含 `/bot` 引用回答，也不返回历史消息里的知识库来源）、代码助手、中国象棋（含在线对弈的大厅、建房、进房与 socket 连接）、全部工具里的 JSON/文本对比/视频转 GIF/股票、应用下载只读、设置里的个人/外观。
-- 路人不可用（菜单/路由隐藏 + 服务端拒绝）：记账（`canUseBookkeeping` 对 guest 永远 false，即使白名单为空；接口 403、访问 `/bookkeeping` 跳 `/todo`）、AI 服务密钥（`/api/appkey/*` 403）、MCP Key（`/api/mcpkey/*` 403）、知识库（chat-server `/api/chat/kb/*` 403）、智能体编排（chat-server `/api/orchestration/*` 403）、翻译、网页阅读（`RequireMember` 跳 `/tools`）、应用上传/修改（原有 guest 检查继续有效）。
+- 路人可用：待办、代码助手、中国象棋（含在线对弈的大厅、建房、进房与 socket 连接）、全部工具里的 JSON/文本对比/视频转 GIF/股票、应用下载只读、设置里的个人/外观。
+- 路人不可用（菜单/路由隐藏 + 服务端拒绝）：记账（`canUseBookkeeping` 对 guest 永远 false，即使白名单为空；接口 403、访问 `/bookkeeping` 跳 `/todo`）、AI 服务密钥（`/api/appkey/*` 403）、MCP Key（`/api/mcpkey/*` 403）、翻译、网页阅读（`RequireMember` 跳 `/tools`）、应用上传/修改（原有 guest 检查继续有效）。
 - 路人账号是真实 Keycloak 用户，当前没有自动过期/清理；需要时按 `guest_` 用户名在 Keycloak Admin Console 清理。决策见账号中心仓库的 `docs/adr/0003-guest-identity-login.md`。
 
 从旧用户系统迁到 Keycloak 时执行了 `apps/server/migrations/20261219_keycloak_user_ids.sql`：只保留
@@ -143,13 +137,12 @@ pnpm build
 
 ### 静态站点与反向代理
 
-Web 默认按以下路径请求后端（见 `apps/web/src/shared/lib/http.ts` 与 `features/chat/api.ts`）：
+Web 默认按以下路径请求后端（见 `apps/web/src/shared/lib/http.ts`）：
 
-| 前端路径        | 转发到                                        |
-| --------------- | --------------------------------------------- |
-| `/server/api/*` | `http://127.0.0.1:5198/api/*`                 |
-| `/auth/*`       | `http://127.0.0.1:5198/auth/*`（保持原路径）  |
-| `/chatServer/*` | `http://127.0.0.1:5298/*`（需支持 WebSocket） |
+| 前端路径        | 转发到                                       |
+| --------------- | -------------------------------------------- |
+| `/server/api/*` | `http://127.0.0.1:5198/api/*`                |
+| `/auth/*`       | `http://127.0.0.1:5198/auth/*`（保持原路径） |
 
 Nginx 示例：
 
@@ -164,14 +157,6 @@ location /auth/ {
   proxy_pass http://127.0.0.1:5198;
   proxy_set_header Host $host;
   proxy_set_header X-Forwarded-Proto $scheme;
-}
-
-location /chatServer/ {
-  proxy_pass http://127.0.0.1:5298/;
-  proxy_http_version 1.1;
-  proxy_set_header Upgrade $http_upgrade;
-  proxy_set_header Connection "upgrade";
-  proxy_set_header Host $host;
 }
 
 location / {
@@ -226,9 +211,6 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 | -------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `/bookkeeping`                                                                               | 记账（PC / 移动端自动切换）          |
 | `/todo`                                                                                      | 待办卡片与待办项                     |
-| `/ai/chat`                                                                                   | 聊天室                               |
-| `/ai/knowledge`                                                                              | 知识库上传                           |
-| `/ai/orchestrator`                                                                           | 智能体流程编排                       |
 | `/ai/code`                                                                                   | 代码助手                             |
 | `/tools`                                                                                     | 工具索引                             |
 | `/tools/json` `/tools/diff` `/tools/translate` `/tools/reader` `/tools/video` `/tools/stock` | 具体工具                             |
@@ -293,8 +275,11 @@ pnpm verify       # 格式 + lint + 类型 + 测试 + 构建
 - 全局快捷键与相关设置页面
 - 本地数据 / 在线数据双模式（待办统一走服务端）
 
+## 已移除的模块
+
+- 聊天室、知识库与智能体编排已永久移除：前端页面与路由、Python chat-server、对应 MCP 工具、数据库表（`chat_messages`、`kb_documents`、`kb_vectors`、`chat_orchestrations`）及上传目录均已删除；代码助手与在线对弈不受影响。
+
 ## 相关文档
 
 - [业务 API](apps/server/README.md)
 - [MCP 服务](apps/mcp/README.md)
-- [聊天服务](chat-server/README.md)

@@ -35,11 +35,18 @@ describe('导航按功能权限过滤', () => {
     expect(items).toContain('/todo');
     expect(items).toContain('/games/xiangqi');
     expect(items).not.toContain('/bookkeeping');
-    expect(items).not.toContain('/ai/knowledge');
-    expect(items).not.toContain('/ai/orchestrator');
+    expect(items).toContain('/ai/code');
     expect(items).not.toContain('/tools/translate');
     expect(items).not.toContain('/tools/reader');
     expect(visibleMobileTabs(guest).map((item) => item.path)).not.toContain('/bookkeeping');
+  });
+
+  it('已移除的聊天室、知识库与智能体编排不再出现在导航中', () => {
+    const items = paths(visibleNavItems(user()));
+    expect(items).not.toContain('/ai/chat');
+    expect(items).not.toContain('/ai/knowledge');
+    expect(items).not.toContain('/ai/orchestrator');
+    expect(items).toContain('/ai/code');
   });
 
   it('工具链分组下提供应用下载入口，访客也可查看', () => {

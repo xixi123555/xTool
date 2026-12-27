@@ -90,18 +90,16 @@ xt_ssh_run_file() {
 
   local env_prefix
   env_prefix="$(
-    printf 'XTOOL_REMOTE_ROOT=%s XTOOL_REMOTE_WEB_ROOT=%s XTOOL_REMOTE_BRANCH=%s XTOOL_REMOTE_NAME=%s XTOOL_REMOTE_PM2_CONFIG=%s XTOOL_REMOTE_PULL=%s XTOOL_REMOTE_CHAT_DEPS=%s XTOOL_REMOTE_NGINX_RELOAD=%s XTOOL_REMOTE_ROLLBACK_COMMIT=%s XTOOL_REMOTE_HEALTH_URL=%s XTOOL_REMOTE_CHAT_HEALTH_URL=%s XTOOL_REMOTE_MCP_HEALTH_URL=%s XTOOL_REMOTE_WEB_URL=%s' \
+    printf 'XTOOL_REMOTE_ROOT=%s XTOOL_REMOTE_WEB_ROOT=%s XTOOL_REMOTE_BRANCH=%s XTOOL_REMOTE_NAME=%s XTOOL_REMOTE_PM2_CONFIG=%s XTOOL_REMOTE_PULL=%s XTOOL_REMOTE_NGINX_RELOAD=%s XTOOL_REMOTE_ROLLBACK_COMMIT=%s XTOOL_REMOTE_HEALTH_URL=%s XTOOL_REMOTE_MCP_HEALTH_URL=%s XTOOL_REMOTE_WEB_URL=%s' \
       "$(xt_shell_quote "$XTOOL_DEPLOY_ROOT")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_WEB_ROOT")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_BRANCH")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_REMOTE")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_PM2_CONFIG")" \
       "$(xt_shell_quote "${XT_REMOTE_PULL:-1}")" \
-      "$(xt_shell_quote "${XT_REMOTE_CHAT_DEPS:-0}")" \
       "$(xt_shell_quote "${XT_REMOTE_NGINX_RELOAD:-0}")" \
       "$(xt_shell_quote "${XT_REMOTE_ROLLBACK_COMMIT:-}")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_HEALTH_URL")" \
-      "$(xt_shell_quote "$XTOOL_DEPLOY_CHAT_HEALTH_URL")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_MCP_HEALTH_URL")" \
       "$(xt_shell_quote "$XTOOL_DEPLOY_WEB_URL")"
   )"

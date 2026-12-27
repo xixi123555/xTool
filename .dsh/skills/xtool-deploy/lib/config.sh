@@ -25,7 +25,6 @@ XTOOL_DEPLOY_PM2_CONFIG="${XTOOL_DEPLOY_PM2_CONFIG:-ecosystem.config.cjs}"
 # 远程命令可附带的额外环境变量，形如 "KEY=value"；国内网络下常用来指向镜像
 XTOOL_DEPLOY_REMOTE_ENV="${XTOOL_DEPLOY_REMOTE_ENV:-}"
 XTOOL_DEPLOY_HEALTH_URL="${XTOOL_DEPLOY_HEALTH_URL:-http://127.0.0.1:5198/health}"
-XTOOL_DEPLOY_CHAT_HEALTH_URL="${XTOOL_DEPLOY_CHAT_HEALTH_URL:-http://127.0.0.1:5298/health}"
 XTOOL_DEPLOY_MCP_HEALTH_URL="${XTOOL_DEPLOY_MCP_HEALTH_URL:-http://127.0.0.1:5197/health}"
 # 2026-12-19 账号中心接管 www/默认 80 后，xTool 入口为 https://tthh.top；
 # 服务器 /etc/hosts 已将 tthh.top 指到 127.0.0.1，部署探活用 HTTP /healthz 避免依赖外网 TLS。

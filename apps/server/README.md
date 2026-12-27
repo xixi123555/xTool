@@ -1,6 +1,6 @@
 # xTool 业务 API
 
-Express + MySQL，提供认证、记账、待办、MCP Key、AI 服务密钥、视频转 GIF、股票行情代理与中国象棋人机对弈选点。聊天室由独立的 Python 服务提供。
+Express + MySQL，提供认证、记账、待办、MCP Key、AI 服务密钥、视频转 GIF、股票行情代理与中国象棋人机对弈选点。
 
 ## 能力
 

@@ -6,7 +6,6 @@ TARGET="${1:-all}"
 ROOT="${XTOOL_REMOTE_ROOT:-/root/.nvm/xTool}"
 PM2_CONFIG="${XTOOL_REMOTE_PM2_CONFIG:-ecosystem.config.cjs}"
 HEALTH_URL="${XTOOL_REMOTE_HEALTH_URL:-http://127.0.0.1:5198/health}"
-CHAT_HEALTH_URL="${XTOOL_REMOTE_CHAT_HEALTH_URL:-http://127.0.0.1:5298/health}"
 MCP_HEALTH_URL="${XTOOL_REMOTE_MCP_HEALTH_URL:-http://127.0.0.1:5197/health}"
 
 cd "$ROOT"
@@ -28,17 +27,15 @@ case "$TARGET" in
   all)
     restart_one xTool-server
     restart_one xTool-mcp
-    restart_one xTool-chat-server
     ;;
   server) restart_one xTool-server ;;
   mcp) restart_one xTool-mcp ;;
-  chat) restart_one xTool-chat-server ;;
   web)
     nginx -t
     nginx -s reload
     ;;
   *)
-    echo "未知目标: $TARGET（可选 all/server/mcp/chat/web）" >&2
+    echo "未知目标: $TARGET（可选 all/server/mcp/web）" >&2
     exit 1
     ;;
 esac
@@ -61,12 +58,10 @@ check() {
 }
 case "$TARGET" in
   server) check server "$HEALTH_URL" ;;
-  chat) check chat "$CHAT_HEALTH_URL" ;;
   mcp) check mcp "$MCP_HEALTH_URL" ;;
   web) check web "${XTOOL_REMOTE_WEB_URL:-http://127.0.0.1/}" ;;
   all)
     check server "$HEALTH_URL"
-    check chat "$CHAT_HEALTH_URL"
     check mcp "$MCP_HEALTH_URL"
     ;;
 esac

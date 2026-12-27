@@ -8,11 +8,9 @@ BRANCH="${XTOOL_REMOTE_BRANCH:-main}"
 REMOTE="${XTOOL_REMOTE_NAME:-origin}"
 PM2_CONFIG="${XTOOL_REMOTE_PM2_CONFIG:-ecosystem.config.cjs}"
 PULL="${XTOOL_REMOTE_PULL:-1}"
-CHAT_DEPS="${XTOOL_REMOTE_CHAT_DEPS:-0}"
 NGINX_RELOAD="${XTOOL_REMOTE_NGINX_RELOAD:-0}"
 ROLLBACK_COMMIT="${XTOOL_REMOTE_ROLLBACK_COMMIT:-}"
 HEALTH_URL="${XTOOL_REMOTE_HEALTH_URL:-http://127.0.0.1:5198/health}"
-CHAT_HEALTH_URL="${XTOOL_REMOTE_CHAT_HEALTH_URL:-http://127.0.0.1:5298/health}"
 MCP_HEALTH_URL="${XTOOL_REMOTE_MCP_HEALTH_URL:-http://127.0.0.1:5197/health}"
 WEB_URL="${XTOOL_REMOTE_WEB_URL:-http://127.0.0.1/}"
 
@@ -104,7 +102,6 @@ run_pnpm -v
 step "检查环境文件"
 [ -f apps/server/.env ] || die "缺少 apps/server/.env，请先在服务器配置"
 [ -f apps/mcp/.env ] || die "缺少 apps/mcp/.env，请先在服务器配置"
-[ -f chat-server/.env ] || warn "缺少 chat-server/.env；聊天服务可能使用默认配置"
 ls -l apps/server/.env apps/mcp/.env
 
 step "安装依赖"
@@ -124,12 +121,6 @@ else
   cp -a apps/web/dist/. "$WEB_ROOT/"
 fi
 printf 'web files: %s\n' "$(find "$WEB_ROOT" -type f | wc -l)"
-
-if [ "$CHAT_DEPS" = "1" ]; then
-  step "更新 chat-server Python 依赖"
-  [ -x chat-server/.venv/bin/pip ] || die "chat-server/.venv 不存在，请先创建 Python 环境"
-  chat-server/.venv/bin/pip install -r chat-server/requirements.txt
-fi
 
 step "reload pm2"
 command -v pm2 >/dev/null 2>&1 || die "pm2 未安装"
@@ -157,7 +148,6 @@ check_json() {
   fi
 }
 check_json "server" "$HEALTH_URL"
-check_json "chat" "$CHAT_HEALTH_URL"
 check_json "mcp" "$MCP_HEALTH_URL"
 
 web_code="$(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$WEB_URL" 2>/dev/null)"
@@ -171,7 +161,6 @@ fi
 if [ "$health_fail" -ne 0 ]; then
   warn "健康检查失败，输出最近日志："
   pm2 logs xTool-server --lines 50 --nostream 2>/dev/null || true
-  pm2 logs xTool-chat-server --lines 50 --nostream 2>/dev/null || true
   exit 1
 fi
 

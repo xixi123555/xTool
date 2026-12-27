@@ -136,13 +136,3 @@ export async function apiSendForm<T = unknown>(
     throw error;
   }
 }
-
-export async function chatApiGet<T = unknown>(path: string): Promise<T> {
-  const { data } = await getClient(config.chatApiBaseUrl).get<T>(path);
-  return data;
-}
-
-export async function chatApiPost<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const { data } = await getClient(config.chatApiBaseUrl).post<T>(path, body);
-  return data;
-}

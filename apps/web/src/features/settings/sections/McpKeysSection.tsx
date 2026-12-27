@@ -85,7 +85,7 @@ export function McpKeysSection() {
     <div className="space-y-3">
       <SectionCard
         title="MCP Key"
-        description="给 Cursor 等 AI 客户端调用记账、待办与知识库使用。"
+        description="给 Cursor 等 AI 客户端调用记账、待办等使用。"
         actions={
           <button
             type="button"

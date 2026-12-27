@@ -20,18 +20,9 @@ export const config = {
   /** xTool Server 基础 URL，如 http://localhost:5198 */
   serverUrl: getEnv('XTOOL_SERVER_URL', 'http://localhost:5198'),
 
-  /** 聊天服务地址（Python chat-server） */
-  chatServerUrl: getEnv('XTOOL_CHAT_SERVER_URL', 'http://localhost:5298'),
-
   /** API 基础路径（Server 路由挂载在 /api 下） */
   get apiBaseUrl(): string {
     const base = this.serverUrl.replace(/\/$/, '');
-    return base.endsWith('/api') ? base : `${base}/api`;
-  },
-
-  /** 聊天 API 基础路径 */
-  get chatApiBaseUrl(): string {
-    const base = this.chatServerUrl.replace(/\/$/, '');
     return base.endsWith('/api') ? base : `${base}/api`;
   },
 

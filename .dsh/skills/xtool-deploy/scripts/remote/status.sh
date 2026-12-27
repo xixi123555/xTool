@@ -5,7 +5,6 @@ set +e
 ROOT="${XTOOL_REMOTE_ROOT:-/root/.nvm/xTool}"
 WEB_ROOT="${XTOOL_REMOTE_WEB_ROOT:-/var/www/html/xTool}"
 HEALTH_URL="${XTOOL_REMOTE_HEALTH_URL:-http://127.0.0.1:5198/health}"
-CHAT_HEALTH_URL="${XTOOL_REMOTE_CHAT_HEALTH_URL:-http://127.0.0.1:5298/health}"
 MCP_HEALTH_URL="${XTOOL_REMOTE_MCP_HEALTH_URL:-http://127.0.0.1:5197/health}"
 WEB_URL="${XTOOL_REMOTE_WEB_URL:-http://127.0.0.1/}"
 
@@ -50,7 +49,7 @@ else
 fi
 
 section "环境文件"
-for file in "$ROOT/apps/server/.env" "$ROOT/apps/mcp/.env" "$ROOT/chat-server/.env"; do
+for file in "$ROOT/apps/server/.env" "$ROOT/apps/mcp/.env"; do
   if [ -f "$file" ]; then
     ls -l "$file"
   else
@@ -67,9 +66,9 @@ fi
 
 section "监听端口"
 if command -v ss >/dev/null 2>&1; then
-  ss -lntp 2>/dev/null | grep -E ':(80|443|5197|5198|5199|5298)\b' || true
+  ss -lntp 2>/dev/null | grep -E ':(80|443|5197|5198|5199)\b' || true
 elif command -v netstat >/dev/null 2>&1; then
-  netstat -lntp 2>/dev/null | grep -E ':(80|443|5197|5198|5199|5298)\b' || true
+  netstat -lntp 2>/dev/null | grep -E ':(80|443|5197|5198|5199)\b' || true
 else
   echo "ss/netstat 均不可用"
 fi
@@ -86,7 +85,6 @@ check_json() {
   fi
 }
 check_json "server" "$HEALTH_URL"
-check_json "chat" "$CHAT_HEALTH_URL"
 check_json "mcp" "$MCP_HEALTH_URL"
 
 web_code="$(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$WEB_URL" 2>/dev/null)"

@@ -104,14 +104,12 @@ cmd_deploy() {
   xt_require_config
   local pull=1
   local verify=1
-  local chat_deps=0
   local nginx_reload=0
 
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-pull) pull=0 ;;
       --skip-verify) verify=0 ;;
-      --chat-deps) chat_deps=1 ;;
       --reload-nginx) nginx_reload=1 ;;
       --branch)
         shift
@@ -132,7 +130,6 @@ cmd_deploy() {
   xt_local_preflight "$verify" "$pull"
 
   XT_REMOTE_PULL="$pull"
-  XT_REMOTE_CHAT_DEPS="$chat_deps"
   XT_REMOTE_NGINX_RELOAD="$nginx_reload"
   XT_REMOTE_ROLLBACK_COMMIT=''
 
@@ -159,8 +156,8 @@ cmd_restart() {
   xt_require_config
   local target="${1:-all}"
   case "$target" in
-    all | server | mcp | chat | web) ;;
-    *) xt_die "restart 目标只能是 all/server/mcp/chat/web" ;;
+    all | server | mcp | web) ;;
+    *) xt_die "restart 目标只能是 all/server/mcp/web" ;;
   esac
   xt_info "重启 $target"
   xt_run_remote "$XT_SKILL_DIR/scripts/remote/restart.sh" "$target"
@@ -177,7 +174,7 @@ cmd_logs() {
         [ $# -gt 0 ] || xt_die "--lines 需要数字"
         lines="$1"
         ;;
-      server | mcp | chat | all | web) target="$1" ;;
+      server | mcp | all | web) target="$1" ;;
       *) xt_die "未知 logs 参数: $1" ;;
     esac
     shift
@@ -209,7 +206,6 @@ cmd_rollback() {
   fi
 
   XT_REMOTE_PULL=0
-  XT_REMOTE_CHAT_DEPS=0
   XT_REMOTE_NGINX_RELOAD=0
   XT_REMOTE_ROLLBACK_COMMIT="$target"
   xt_run_remote "$XT_SKILL_DIR/scripts/remote/deploy.sh"
@@ -258,10 +254,10 @@ xTool 生产发布
 
 用法：
   xtool-deploy status
-  xtool-deploy deploy [--no-pull] [--skip-verify] [--chat-deps] [--reload-nginx] [--branch <name>]
+  xtool-deploy deploy [--no-pull] [--skip-verify] [--reload-nginx] [--branch <name>]
   xtool-deploy health
-  xtool-deploy restart [all|server|mcp|chat|web]
-  xtool-deploy logs [server|mcp|chat|all|web] [--lines N]
+  xtool-deploy restart [all|server|mcp|web]
+  xtool-deploy logs [server|mcp|all|web] [--lines N]
   xtool-deploy rollback [--to <commit>] [--yes]
   xtool-deploy exec --yes -- '<远程命令>'
   xtool-deploy config

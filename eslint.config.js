@@ -13,7 +13,6 @@ export default tseslint.config(
       '**/coverage/**',
       '**/uploads/**',
       '**/.venv/**',
-      'chat-server/**',
       'ai/**',
       'packages/shared/src/**/*.js',
     ],

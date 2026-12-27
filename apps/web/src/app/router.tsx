@@ -47,19 +47,8 @@ const VideoPage = lazy(() =>
 const StockPage = lazy(() =>
   import('../features/tools/stock/StockPage').then((module) => ({ default: module.StockPage })),
 );
-const ChatPage = lazy(() =>
-  import('../features/chat/ChatPage').then((module) => ({ default: module.ChatPage })),
-);
-const KnowledgePage = lazy(() =>
-  import('../features/chat/KnowledgePage').then((module) => ({ default: module.KnowledgePage })),
-);
-const OrchestratorPage = lazy(() =>
-  import('../features/chat/OrchestratorPage').then((module) => ({
-    default: module.OrchestratorPage,
-  })),
-);
 const CodePage = lazy(() =>
-  import('../features/chat/CodePage').then((module) => ({ default: module.CodePage })),
+  import('../features/code-assistant/CodePage').then((module) => ({ default: module.CodePage })),
 );
 const XiangqiPage = lazy(() =>
   import('../features/games/xiangqi/XiangqiPage').then((module) => ({
@@ -89,7 +78,6 @@ export function AppRouter() {
             </Route>
             <Route path="/todo" element={<TodoPage />} />
 
-            <Route path="/ai/chat" element={<ChatPage />} />
             <Route path="/ai/code" element={<CodePage />} />
 
             <Route path="/tools" element={<ToolsPage />} />
@@ -102,8 +90,6 @@ export function AppRouter() {
             <Route path="/games/xiangqi/online" element={<XiangqiOnlinePage />} />
 
             <Route element={<RequireMember />}>
-              <Route path="/ai/knowledge" element={<KnowledgePage />} />
-              <Route path="/ai/orchestrator" element={<OrchestratorPage />} />
               <Route path="/tools/translate" element={<TranslatePage />} />
               <Route path="/tools/reader" element={<ReaderPage />} />
             </Route>

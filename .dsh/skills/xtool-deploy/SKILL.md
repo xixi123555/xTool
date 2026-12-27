@@ -55,7 +55,6 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy config
 | ----------------- | ---------------------------------------------------------------------------------------- |
 | `--no-pull`       | 跳过服务器 git 拉取，直接构建服务器当前 checkout；只用于服务器访问 GitHub 失败或紧急热修 |
 | `--skip-verify`   | 跳过本地 `pnpm verify`；仅限用户明确要求                                                 |
-| `--chat-deps`     | 同时执行 `chat-server/.venv/bin/pip install -r chat-server/requirements.txt`             |
 | `--reload-nginx`  | 构建后执行 `nginx -t && nginx -s reload`                                                 |
 | `--branch <name>` | 覆盖部署分支，默认 `main`                                                                |
 
@@ -98,17 +97,16 @@ export XTOOL_DEPLOY_REMOTE_ENV=''      # 远程命令额外环境变量，形如
 
 默认值，可通过环境变量覆盖：
 
-| 项       | 值                                                 |
-| -------- | -------------------------------------------------- |
-| 仓库     | `/root/.nvm/xTool`                                 |
-| 静态站   | `/var/www/html/xTool`                              |
-| 业务 API | `5198`，`/health`                                  |
-| 聊天服务 | `5298`，`/health`                                  |
-| MCP      | `5197`，`/health`                                  |
-| Web      | `http://39.105.137.213/`                           |
-| pm2      | `xTool-server` / `xTool-mcp` / `xTool-chat-server` |
+| 项       | 值                           |
+| -------- | ---------------------------- |
+| 仓库     | `/root/.nvm/xTool`           |
+| 静态站   | `/var/www/html/xTool`        |
+| 业务 API | `5198`，`/health`            |
+| MCP      | `5197`，`/health`            |
+| Web      | `http://39.105.137.213/`     |
+| pm2      | `xTool-server` / `xTool-mcp` |
 
-pm2 直接执行构建后的 `dist/index.js`，不依赖运行时 pnpm。发布后必须看到三个进程 `online`，并且三个 `/health` 与 Web 首页均返回 200。
+pm2 直接执行构建后的 `dist/index.js`，不依赖运行时 pnpm。发布后必须看到两个进程 `online`，并且两个 `/health` 与 Web 首页均返回 200。
 
 ## 发布流程（skill 已封装）
 
@@ -135,7 +133,7 @@ pm2 直接执行构建后的 `dist/index.js`，不依赖运行时 pnpm。发布�
 | `pnpm install` 卡在 `ffmpeg-static`    | 该包从 GitHub Releases 拉二进制，国内直连仅 20–30 KB/s；把 `XTOOL_DEPLOY_REMOTE_ENV` 设为官方支持的下载镜像变量即可  |
 | `pm2` 进程 `errored`                   | `logs server --lines 120` 看堆栈；常见为 `.env` 缺失或数据库连不上                                                   |
 | Web 200 但页面空白                     | 检查 `index.html` 回退规则、静态目录是否同步、浏览器控制台资源 404                                                   |
-| 发布后 chat/mcp 不健康                 | 检查 `chat-server/.venv`、`apps/mcp/.env`、端口占用与 pm2 日志                                                       |
+| 发布后 mcp 不健康                      | 检查 `apps/mcp/.env`、端口占用与 pm2 日志                                                                            |
 
 ## 安全边界
 

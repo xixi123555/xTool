@@ -6,7 +6,6 @@ xTool 的 MCP (Model Context Protocol) 服务，通过 **Streamable HTTP** 对�
 
 - Node.js >= 20.19
 - 已运行的 xTool Server（默认 `http://localhost:5198`）
-- 已运行的 chat-server（默认 `http://localhost:5298`，聊天工具需要）
 
 ## 安装
 
@@ -22,9 +21,6 @@ pnpm --filter @xtool/mcp build
 ```env
 # xTool Server 地址
 XTOOL_SERVER_URL=http://localhost:5198
-
-# 聊天服务地址（chat/send_message、chat/list_messages 使用）
-XTOOL_CHAT_SERVER_URL=http://localhost:5298
 
 # MCP HTTP 服务端口（必填）
 MCP_HTTP_PORT=5197
@@ -77,14 +73,12 @@ pnpm --filter @xtool/mcp start
 | `todo/create_item`          | 在卡片下创建待办项       |
 | `todo/update_item`          | 更新待办项（含完成状态） |
 | `web/read_page`             | 读取网页正文内容         |
-| `chat/send_message`         | 在聊天室发送文本消息     |
-| `chat/list_messages`        | 查询聊天室历史消息       |
 | `app_download/list_apps`    | 查看应用及其安装包       |
 | `app_download/create_app`   | 新建应用并可上传图标     |
 | `app_download/update_app`   | 更新应用介绍或图标       |
 | `app_download/add_package`  | 上传指定系统的安装包     |
 
-> 所有需要认证的操作（记账、待办、网页阅读、聊天）支持两种携带方式：`Authorization: Bearer <token>` 或 `mcp-key: <mcp_key>`。
+> 所有需要认证的操作（记账、待办、网页阅读等）支持两种携带方式：`Authorization: Bearer <token>` 或 `mcp-key: <mcp_key>`。
 
 ### 应用下载工具
 

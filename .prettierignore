@@ -4,7 +4,6 @@ coverage
 pnpm-lock.yaml
 *.min.js
 apps/server/uploads
-chat-server
 ai
 .claude
 .cursor
