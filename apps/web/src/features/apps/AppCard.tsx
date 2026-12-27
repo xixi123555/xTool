@@ -1,13 +1,19 @@
-import { Download, MousePointer2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, MousePointer2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   APP_DOWNLOAD_PLATFORM_LABELS,
+  type AppInstaller,
   type AppDownloadPlatform,
   type DownloadableApp,
 } from '@xtool/shared';
 
 import { appIconUrl, appPackageDownloadUrl } from './api';
-import { architectureLabel, formatFileSize, groupInstallersByPlatform } from './appDownload';
+import {
+  architectureLabel,
+  formatFileSize,
+  splitInstallersByLatest,
+  type InstallerGroup,
+} from './appDownload';
 import { PlatformIcon } from './PlatformIcon';
 
 const PLATFORM_TONES: Record<AppDownloadPlatform, string> = {
@@ -17,9 +23,65 @@ const PLATFORM_TONES: Record<AppDownloadPlatform, string> = {
   ios: 'bg-warning-soft text-warning',
 };
 
+function InstallerGroupBlock({
+  app,
+  group,
+  className,
+  onDownload,
+}: {
+  app: DownloadableApp;
+  group: InstallerGroup;
+  className?: string;
+  onDownload: () => void;
+}) {
+  return (
+    <div className={className}>
+      <div className="flex items-center gap-2 px-3 pb-1 pt-1.5">
+        <span
+          className={`flex h-6 w-6 items-center justify-center rounded-lg ${PLATFORM_TONES[group.platform]}`}
+        >
+          <PlatformIcon platform={group.platform} className="h-3.5 w-3.5" />
+        </span>
+        <span className="text-xs font-semibold text-fg">
+          {APP_DOWNLOAD_PLATFORM_LABELS[group.platform]}
+        </span>
+      </div>
+      {group.items.map((pkg: AppInstaller) => {
+        const arch = architectureLabel(pkg.arch, pkg.platform);
+        const meta = [`v${pkg.version}`, arch].filter(Boolean).join(' · ');
+        return (
+          <a
+            key={pkg.id}
+            role="menuitem"
+            href={appPackageDownloadUrl(app.id, pkg.id)}
+            download={pkg.filename}
+            aria-label={`下载 ${app.name} ${APP_DOWNLOAD_PLATFORM_LABELS[group.platform]} ${pkg.format} ${meta}`}
+            className="group/pkg flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none"
+            onClick={onDownload}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span className="text-sm font-semibold text-fg">{pkg.format}</span>
+                <span className="truncate text-xs text-subtle">{meta}</span>
+              </span>
+              <span className="mt-0.5 block truncate text-[11px] text-subtle" title={pkg.filename}>
+                {formatFileSize(pkg.file_size)} · {pkg.filename}
+              </span>
+            </span>
+            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-muted text-subtle transition group-hover/pkg:bg-accent group-hover/pkg:text-accent-fg">
+              <Download className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
 /** 单个应用的展示卡片：图标既是封面也是安装包选择入口 */
 export function AppCard({ app }: { app: DownloadableApp }) {
   const [open, setOpen] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [iconFailed, setIconFailed] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -27,9 +89,10 @@ export function AppCard({ app }: { app: DownloadableApp }) {
   const reopenBlocked = useRef(false);
   const lastPointerType = useRef<string | null>(null);
   const panelId = useId();
+  const historyId = useId();
 
-  const groups = groupInstallersByPlatform(app.packages);
-  const hasPackages = groups.length > 0;
+  const { latest: latestGroups, history: historyGroups } = splitInstallersByLatest(app.packages);
+  const hasPackages = latestGroups.length > 0;
   const iconUrl = appIconUrl(app);
   const showImage = Boolean(iconUrl) && !iconFailed;
   const initial = Array.from(app.name.trim())[0]?.toUpperCase() ?? '?';
@@ -37,6 +100,11 @@ export function AppCard({ app }: { app: DownloadableApp }) {
   useEffect(() => {
     setIconFailed(false);
   }, [app.icon_version]);
+
+  // 面板关闭后再次打开时回到「只显示最新版」，不残留上次展开的历史列表
+  useEffect(() => {
+    if (!open) setShowHistory(false);
+  }, [open]);
 
   // 点按/点击选择面板之外的地方时收起
   useEffect(() => {
@@ -189,57 +257,52 @@ export function AppCard({ app }: { app: DownloadableApp }) {
                 <p className="px-3 pb-1 pt-1 text-[11px] font-medium tracking-wide text-subtle">
                   选择要下载的安装包
                 </p>
-                {groups.map((group, index) => (
-                  <div
+                {latestGroups.map((group, index) => (
+                  <InstallerGroupBlock
                     key={group.platform}
+                    app={app}
+                    group={group}
                     className={index > 0 ? 'mt-1 border-t border-line pt-1' : ''}
-                  >
-                    <div className="flex items-center gap-2 px-3 pb-1 pt-1.5">
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-lg ${PLATFORM_TONES[group.platform]}`}
-                      >
-                        <PlatformIcon platform={group.platform} className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="text-xs font-semibold text-fg">
-                        {APP_DOWNLOAD_PLATFORM_LABELS[group.platform]}
-                      </span>
-                    </div>
-                    {group.items.map((pkg) => {
-                      const arch = architectureLabel(pkg.arch, pkg.platform);
-                      const meta = [`v${pkg.version}`, arch].filter(Boolean).join(' · ');
-                      return (
-                        <a
-                          key={pkg.id}
-                          role="menuitem"
-                          href={appPackageDownloadUrl(app.id, pkg.id)}
-                          download={pkg.filename}
-                          aria-label={`下载 ${app.name} ${APP_DOWNLOAD_PLATFORM_LABELS[group.platform]} ${pkg.format} ${meta}`}
-                          className="group/pkg flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none"
-                          onClick={() => {
-                            openedByKeyboard.current = false;
-                            setOpen(false);
-                          }}
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-baseline gap-2">
-                              <span className="text-sm font-semibold text-fg">{pkg.format}</span>
-                              <span className="truncate text-xs text-subtle">{meta}</span>
-                            </span>
-                            <span
-                              className="mt-0.5 block truncate text-[11px] text-subtle"
-                              title={pkg.filename}
-                            >
-                              {formatFileSize(pkg.file_size)} · {pkg.filename}
-                            </span>
-                          </span>
-                          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-muted text-subtle transition group-hover/pkg:bg-accent group-hover/pkg:text-accent-fg">
-                            <Download className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        </a>
-                      );
-                    })}
-                  </div>
+                    onDownload={() => {
+                      openedByKeyboard.current = false;
+                      setOpen(false);
+                    }}
+                  />
                 ))}
+                {historyGroups.length > 0 && (
+                  <div className="mt-1 border-t border-line pt-1">
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-subtle transition hover:bg-accent-soft hover:text-accent focus-visible:bg-accent-soft focus-visible:outline-none"
+                      aria-expanded={showHistory}
+                      aria-controls={showHistory ? historyId : undefined}
+                      onClick={() => setShowHistory((visible) => !visible)}
+                    >
+                      {showHistory ? '收起历史版本' : '查看历史版本'}
+                      {showHistory ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                    {showHistory && (
+                      <div id={historyId} className="mt-1 border-t border-line pt-1">
+                        {historyGroups.map((group, index) => (
+                          <InstallerGroupBlock
+                            key={group.platform}
+                            app={app}
+                            group={group}
+                            className={index > 0 ? 'mt-1 border-t border-line pt-1' : ''}
+                            onDownload={() => {
+                              openedByKeyboard.current = false;
+                              setOpen(false);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -252,7 +315,7 @@ export function AppCard({ app }: { app: DownloadableApp }) {
           </p>
           {hasPackages && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              {groups.map((group) => (
+              {latestGroups.map((group) => (
                 <span
                   key={group.platform}
                   className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-2.5 py-1 text-xs font-medium text-fg"
