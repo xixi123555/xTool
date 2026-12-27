@@ -5,6 +5,7 @@ import { SearchInput, SegmentedControl } from '../../../shared/ui/Controls';
 import { RecordList } from '../components/RecordList';
 import { SummaryCards } from '../components/SummaryCards';
 import { RecordForm } from '../components/RecordForm';
+import { FilterSummary } from '../components/FilterSummary';
 import { monthFilterOptions } from '../lib/bookkeeping';
 import type { BookkeepingViewProps } from '../viewTypes';
 
@@ -87,6 +88,10 @@ export function BookkeepingDesktop(props: BookkeepingViewProps) {
                 </button>
               ))}
             </div>
+
+            {hasFilter && (
+              <FilterSummary count={props.records.length} totals={props.filteredTotals} />
+            )}
           </SectionCard>
 
           <RecordList

@@ -106,6 +106,20 @@ describe('bookkeeping selectors', () => {
     expect(filterByPurpose(records, '全部')).toHaveLength(4);
   });
 
+  it('筛选后的合计只统计匹配记录', () => {
+    const dining = searchRecords(filterByPurpose(filterByType(records, 'all'), '餐饮'), '');
+    expect(computeTotals(dining)).toEqual({ expense: 129, income: 0, balance: -129 });
+
+    const diningThisMonth = filterByMonth(dining, '2026-11');
+    expect(computeTotals(diningThisMonth)).toEqual({ expense: 30, income: 0, balance: -30 });
+
+    expect(computeTotals(filterByType(records, 'income'))).toEqual({
+      expense: 0,
+      income: 200,
+      balance: 200,
+    });
+  });
+
   it('月份选项倒序生成并带可读标签', () => {
     const options = recentMonthOptions(3, new Date('2026-11-24T10:00:00+08:00'));
     expect(options.map((item) => item.value)).toEqual(['2026-11', '2026-10', '2026-09']);

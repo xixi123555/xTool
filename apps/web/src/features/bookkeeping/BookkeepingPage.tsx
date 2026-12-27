@@ -56,6 +56,7 @@ export function BookkeepingPage() {
   }, [monthRecords, filterType, purposeFilter, keyword]);
 
   const totals = useMemo(() => computeTotals(monthRecords), [monthRecords]);
+  const filteredTotals = useMemo(() => computeTotals(records), [records]);
 
   if (bookkeeping.loading) {
     return (
@@ -68,6 +69,7 @@ export function BookkeepingPage() {
   const viewProps = {
     records,
     totals,
+    filteredTotals,
     purposes: bookkeeping.purposes,
     defaultPurpose: bookkeeping.defaultPurpose,
     month,

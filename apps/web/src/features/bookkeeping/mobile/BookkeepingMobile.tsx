@@ -7,6 +7,7 @@ import { BottomSheet } from '../../../shared/ui/Overlay';
 import { RecordList } from '../components/RecordList';
 import { SummaryCards } from '../components/SummaryCards';
 import { RecordForm } from '../components/RecordForm';
+import { FilterSummary } from '../components/FilterSummary';
 import { monthFilterOptions } from '../lib/bookkeeping';
 import type { BookkeepingViewProps } from '../viewTypes';
 
@@ -90,6 +91,8 @@ export function BookkeepingMobile(props: BookkeepingViewProps) {
             </button>
           ))}
         </div>
+
+        {hasFilter && <FilterSummary count={props.records.length} totals={props.filteredTotals} />}
       </div>
 
       <div className="mt-4">

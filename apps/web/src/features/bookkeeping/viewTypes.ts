@@ -8,6 +8,8 @@ export type RecordFilterType = 'all' | 'expense' | 'income';
 export interface BookkeepingViewProps {
   records: BookkeepingRecord[];
   totals: BookkeepingTotals;
+  /** 当前筛选条件（类型、用途、搜索词）下匹配记录的合计 */
+  filteredTotals: BookkeepingTotals;
   purposes: BookkeepingPurpose[];
   defaultPurpose?: BookkeepingPurpose;
   month: string;
