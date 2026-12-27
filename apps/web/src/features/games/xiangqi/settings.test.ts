@@ -27,6 +27,7 @@ describe('对局设置', () => {
     expect(settings.moveSound).toBe(true);
     expect(settings.ambience).toBe(false);
     expect(settings.voiceCue).toBe(true);
+    expect(settings.board3d).toBe(false);
     expect(settings).toEqual(DEFAULT_SETTINGS);
   });
 
@@ -43,11 +44,20 @@ describe('对局设置', () => {
     expect(settings.moveSound).toBe(true);
     expect(settings.ambience).toBe(false);
     expect(settings.voiceCue).toBe(true);
-    expect(settings.board3d).toBe(true);
+    expect(settings.board3d).toBe(false);
   });
 
-  it('关掉立体棋盘后原样读回', () => {
+  it('旧版本存档里的默认立体棋盘自动回到新的平面默认值', () => {
+    const legacy = memoryStore(
+      JSON.stringify({ board3d: true, moveSound: true, voiceCue: true, mode: 'ai' }),
+    );
+    expect(readSettings(legacy).board3d).toBe(false);
+  });
+
+  it('新版本里手动打开立体棋盘后，刷新仍能读回', () => {
     const store = memoryStore();
+    saveSettings({ ...DEFAULT_SETTINGS, board3d: true }, store);
+    expect(readSettings(store).board3d).toBe(true);
     saveSettings({ ...DEFAULT_SETTINGS, board3d: false }, store);
     expect(readSettings(store).board3d).toBe(false);
   });

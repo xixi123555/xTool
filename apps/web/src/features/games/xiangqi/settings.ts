@@ -15,7 +15,7 @@ export interface GameSettings {
   ambience: boolean;
   /** 语音播报（杀法、将军、终局与吃子），默认开启 */
   voiceCue: boolean;
-  /** 立体棋盘，默认开启；关掉回到平面棋盘 */
+  /** 立体棋盘，默认关闭；想在设置里体验立体效果时再手动打开 */
   board3d: boolean;
   /** 走子速度档位：0 最慢、100 最快、50 是原来的手感 */
   carrySpeed: number;
@@ -24,6 +24,8 @@ export interface GameSettings {
 }
 
 export const SETTINGS_KEY = 'xtool_xiangqi_settings';
+/** 2 起记录用户对立体棋盘的显式选择，旧版本缺省的 true 不再沿用 */
+const SETTINGS_SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS: GameSettings = {
   mode: 'ai',
@@ -32,7 +34,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   moveSound: true,
   ambience: false,
   voiceCue: true,
-  board3d: true,
+  board3d: false,
   carrySpeed: 50,
   uniformStep: false,
 };
@@ -57,7 +59,10 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
   try {
     const raw = store.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<GameSettings> & { checkVoice?: unknown };
+    const parsed = JSON.parse(raw) as Partial<GameSettings> & {
+      checkVoice?: unknown;
+      settingsVersion?: unknown;
+    };
     return {
       mode: parsed.mode === 'pvp' ? 'pvp' : 'ai',
       difficulty:
@@ -74,7 +79,11 @@ export function readSettings(store: SettingsStore | null = browserStore()): Game
           : typeof parsed.checkVoice === 'boolean'
             ? parsed.checkVoice
             : DEFAULT_SETTINGS.voiceCue,
-      board3d: typeof parsed.board3d === 'boolean' ? parsed.board3d : DEFAULT_SETTINGS.board3d,
+      // 旧版默认把立体棋盘存成 true；只有新版本里用户亲手改过的选择才保留
+      board3d:
+        parsed.settingsVersion === SETTINGS_SCHEMA_VERSION && typeof parsed.board3d === 'boolean'
+          ? parsed.board3d
+          : DEFAULT_SETTINGS.board3d,
       carrySpeed:
         typeof parsed.carrySpeed === 'number' && Number.isFinite(parsed.carrySpeed)
           ? Math.min(100, Math.max(0, Math.round(parsed.carrySpeed)))
@@ -110,7 +119,10 @@ export function saveSettings(
 ): void {
   if (!store) return;
   try {
-    store.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    store.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...settings, settingsVersion: SETTINGS_SCHEMA_VERSION }),
+    );
   } catch {
     // 存不下（如存储已满）就只在本次会话内生效
   }
