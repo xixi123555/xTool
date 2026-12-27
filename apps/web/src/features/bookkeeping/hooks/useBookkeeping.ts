@@ -5,12 +5,21 @@ import { errorMessage } from '../../../shared/lib/http';
 import { confirm, toast } from '../../../shared/store/feedback';
 import * as api from '../api';
 
-export interface AddRecordInput {
+export interface UpdateRecordInput {
   purpose: string;
   description?: string;
   amount: number;
   type: BookkeepingType;
+}
+
+export interface AddRecordInput extends UpdateRecordInput {
   files?: File[];
+}
+
+function validateRecordInput(input: { purpose: string; amount: number }): string | null {
+  if (!input.purpose.trim()) return '请选择用途';
+  if (!Number.isFinite(input.amount) || input.amount <= 0) return '请输入有效金额';
+  return null;
 }
 
 export function useBookkeeping() {
@@ -61,12 +70,9 @@ export function useBookkeeping() {
 
   const addRecord = useCallback(
     async (input: AddRecordInput): Promise<boolean> => {
-      if (!input.purpose.trim()) {
-        toast('请选择用途', 'error');
-        return false;
-      }
-      if (!Number.isFinite(input.amount) || input.amount <= 0) {
-        toast('请输入有效金额', 'error');
+      const invalidMessage = validateRecordInput(input);
+      if (invalidMessage) {
+        toast(invalidMessage, 'error');
         return false;
       }
 
@@ -95,6 +101,39 @@ export function useBookkeeping() {
       }
     },
     [refreshRecords],
+  );
+
+  const updateRecord = useCallback(
+    async (record: BookkeepingRecord, input: UpdateRecordInput): Promise<boolean> => {
+      const invalidMessage = validateRecordInput(input);
+      if (invalidMessage) {
+        toast(invalidMessage, 'error');
+        return false;
+      }
+
+      setSubmitting(true);
+      try {
+        const changes = {
+          purpose: input.purpose.trim(),
+          description: input.description?.trim() ?? '',
+          amount: input.amount,
+          type: input.type,
+        };
+        const result = await api.updateRecord(record.id, changes);
+        if (!result.success) throw new Error(result.error || '修改失败');
+        setRecords((current) =>
+          current.map((item) => (item.id === record.id ? { ...item, ...changes } : item)),
+        );
+        toast('已修改', 'success');
+        return true;
+      } catch (error) {
+        toast(errorMessage(error, '修改失败'), 'error');
+        return false;
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [],
   );
 
   const removeRecord = useCallback(async (record: BookkeepingRecord) => {
@@ -203,6 +242,7 @@ export function useBookkeeping() {
     refreshRecords,
     refreshPurposes,
     addRecord,
+    updateRecord,
     removeRecord,
     addPurpose,
     renamePurpose,

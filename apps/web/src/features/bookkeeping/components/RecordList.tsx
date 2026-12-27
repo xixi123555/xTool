@@ -1,5 +1,5 @@
 import type { BookkeepingRecord } from '@xtool/shared';
-import { Image, Paperclip, Trash2 } from 'lucide-react';
+import { Image, Paperclip, Pencil, Trash2 } from 'lucide-react';
 
 import { cn } from '../../../shared/lib/cn';
 import { formatCurrency, formatDateTime } from '../../../shared/lib/format';
@@ -9,6 +9,7 @@ import { formatRecordDate, groupRecordsByDate } from '../lib/bookkeeping';
 interface RecordListProps {
   records: BookkeepingRecord[];
   currentUserId?: string;
+  onEdit: (record: BookkeepingRecord) => void;
   onDelete: (record: BookkeepingRecord) => void;
   onViewAttachments: (record: BookkeepingRecord) => void;
   compact?: boolean;
@@ -19,6 +20,7 @@ interface RecordListProps {
 export function RecordList({
   records,
   currentUserId,
+  onEdit,
   onDelete,
   onViewAttachments,
   compact = false,
@@ -51,6 +53,7 @@ export function RecordList({
                 key={record.id}
                 record={record}
                 canDelete={currentUserId === record.user_id}
+                onEdit={onEdit}
                 onDelete={onDelete}
                 onViewAttachments={onViewAttachments}
                 compact={compact}
@@ -66,12 +69,14 @@ export function RecordList({
 function RecordRow({
   record,
   canDelete,
+  onEdit,
   onDelete,
   onViewAttachments,
   compact,
 }: {
   record: BookkeepingRecord;
   canDelete: boolean;
+  onEdit: (record: BookkeepingRecord) => void;
   onDelete: (record: BookkeepingRecord) => void;
   onViewAttachments: (record: BookkeepingRecord) => void;
   compact: boolean;
@@ -117,16 +122,27 @@ function RecordRow({
         >
           {record.type === 'income' ? '+' : '-'}¥{formatCurrency(Number(record.amount))}
         </p>
-        {canDelete && (
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
-            onClick={() => onDelete(record)}
-            className="rounded-md p-1 text-subtle opacity-100 transition hover:bg-danger-soft hover:text-danger focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-            aria-label="删除记录"
+            onClick={() => onEdit(record)}
+            className="btn-ghost h-7 gap-1 rounded-md px-2 text-xs"
+            aria-label="修改记录"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Pencil className="h-3 w-3" />
+            修改
           </button>
-        )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(record)}
+              className="rounded-md p-1 text-subtle opacity-100 transition hover:bg-danger-soft hover:text-danger focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+              aria-label="删除记录"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

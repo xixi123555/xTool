@@ -6,7 +6,7 @@ import { SearchInput, SegmentedControl } from '../../../shared/ui/Controls';
 import { BottomSheet } from '../../../shared/ui/Overlay';
 import { RecordList } from '../components/RecordList';
 import { SummaryCards } from '../components/SummaryCards';
-import { QuickAddForm } from '../components/QuickAddForm';
+import { RecordForm } from '../components/RecordForm';
 import { monthFilterOptions } from '../lib/bookkeeping';
 import type { BookkeepingViewProps } from '../viewTypes';
 
@@ -97,6 +97,7 @@ export function BookkeepingMobile(props: BookkeepingViewProps) {
           compact
           records={props.records}
           currentUserId={props.currentUserId}
+          onEdit={props.onEdit}
           onDelete={props.onDelete}
           onViewAttachments={props.onViewAttachments}
           emptyTitle={emptyTitle}
@@ -119,7 +120,7 @@ export function BookkeepingMobile(props: BookkeepingViewProps) {
         title="记一笔"
         description="金额、用途必填，备注与附件可选"
       >
-        <QuickAddForm
+        <RecordForm
           compact
           purposes={props.purposes}
           defaultPurpose={props.defaultPurpose}

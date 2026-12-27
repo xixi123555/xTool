@@ -24,6 +24,7 @@ export interface BookkeepingViewProps {
   onAdd: (input: AddRecordInput) => Promise<boolean>;
   onCreatePurpose: (name: string) => Promise<boolean>;
   onOpenPurposeManager: () => void;
+  onEdit: (record: BookkeepingRecord) => void;
   onDelete: (record: BookkeepingRecord) => void;
   onViewAttachments: (record: BookkeepingRecord) => void;
 }

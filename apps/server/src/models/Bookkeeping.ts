@@ -86,11 +86,13 @@ export class Bookkeeping {
   }
 
   /**
-   * 更新记账记录（不再支持修改 record_date，以服务器时间为准）
+   * 更新记账记录。
+   *
+   * 记账由白名单内成员共同维护，任何有记账权限的用户都可以修改已有记录，
+   * 以便纠正别人记错的内容；删除仍仅限创建者。不支持修改 record_date。
    */
   static async update(
     id: number,
-    userId: string,
     updates: {
       purpose?: string;
       description?: string;
@@ -119,12 +121,9 @@ export class Bookkeeping {
     }
     if (fields.length === 0) return;
 
-    values.push(id, userId);
+    values.push(id);
 
-    await pool.execute(
-      `UPDATE bookkeeping_records SET ${fields.join(', ')} WHERE id = ? AND user_id = ?`,
-      values,
-    );
+    await pool.execute(`UPDATE bookkeeping_records SET ${fields.join(', ')} WHERE id = ?`, values);
   }
 
   /**

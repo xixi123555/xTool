@@ -1,33 +1,59 @@
-import type { BookkeepingPurpose, BookkeepingType } from '@xtool/shared';
+import type { BookkeepingPurpose, BookkeepingRecord, BookkeepingType } from '@xtool/shared';
 import { Check, Paperclip, Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { cn } from '../../../shared/lib/cn';
 import { formatFileSize } from '../../../shared/lib/format';
 import { sanitizeAmountInput } from '../lib/bookkeeping';
-import type { AddRecordInput } from '../hooks/useBookkeeping';
+import type { AddRecordInput, UpdateRecordInput } from '../hooks/useBookkeeping';
 
-interface QuickAddFormProps {
+interface RecordFormBaseProps {
   purposes: BookkeepingPurpose[];
   defaultPurpose?: BookkeepingPurpose;
   submitting: boolean;
   onCreatePurpose: (name: string) => Promise<boolean>;
-  onAdd: (input: AddRecordInput) => Promise<boolean>;
   compact?: boolean;
+  onCancel?: () => void;
 }
 
-export function QuickAddForm({
-  purposes,
-  defaultPurpose,
-  submitting,
-  onCreatePurpose,
-  onAdd,
-  compact = false,
-}: QuickAddFormProps) {
-  const [type, setType] = useState<BookkeepingType>('expense');
-  const [amount, setAmount] = useState('');
-  const [purpose, setPurpose] = useState(defaultPurpose?.name ?? purposes[0]?.name ?? '');
-  const [description, setDescription] = useState('');
+type RecordFormProps = RecordFormBaseProps &
+  (
+    | {
+        record?: undefined;
+        onAdd: (input: AddRecordInput) => Promise<boolean>;
+        onUpdate?: undefined;
+      }
+    | {
+        record: BookkeepingRecord;
+        onUpdate: (record: BookkeepingRecord, input: UpdateRecordInput) => Promise<boolean>;
+        onAdd?: undefined;
+      }
+  );
+
+/**
+ * 记账记录表单：不传 record 时记一笔，传入 record 时修改已有记录。
+ * 新增与修改共用同一套字段和校验，附件只在新增时上传（已有附件在列表里查看和管理）。
+ */
+export function RecordForm(props: RecordFormProps) {
+  const {
+    purposes,
+    defaultPurpose,
+    submitting,
+    onCreatePurpose,
+    compact = false,
+    onCancel,
+  } = props;
+  const record = props.record;
+  const editing = Boolean(record);
+  const fieldId = useId();
+  const amountId = `${fieldId}-amount`;
+  const descriptionId = `${fieldId}-description`;
+  const [type, setType] = useState<BookkeepingType>(record?.type ?? 'expense');
+  const [amount, setAmount] = useState(record ? String(record.amount) : '');
+  const [purpose, setPurpose] = useState(
+    record?.purpose ?? defaultPurpose?.name ?? purposes[0]?.name ?? '',
+  );
+  const [description, setDescription] = useState(record?.description ?? '');
   const [files, setFiles] = useState<File[]>([]);
   const [purposeInputOpen, setPurposeInputOpen] = useState(false);
   const [purposeDraft, setPurposeDraft] = useState('');
@@ -36,12 +62,22 @@ export function QuickAddForm({
   const purposeInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 记录引用的用途可能已经被删除或改名，修改时要保留原用途，不能被默认用途悄悄替换
+  const purposeOptions = useMemo<
+    Array<Pick<BookkeepingPurpose, 'id' | 'name' | 'is_default'>>
+  >(() => {
+    if (record && !purposes.some((item) => item.name === record.purpose)) {
+      return [...purposes, { id: -1, name: record.purpose, is_default: 0 }];
+    }
+    return purposes;
+  }, [purposes, record]);
+
   useEffect(() => {
     setPurpose((current) => {
-      if (current && purposes.some((item) => item.name === current)) return current;
-      return defaultPurpose?.name ?? purposes[0]?.name ?? '';
+      if (current && purposeOptions.some((item) => item.name === current)) return current;
+      return defaultPurpose?.name ?? purposeOptions[0]?.name ?? '';
     });
-  }, [purposes, defaultPurpose]);
+  }, [purposeOptions, defaultPurpose]);
 
   useEffect(() => {
     if (purposeInputOpen) purposeInputRef.current?.focus();
@@ -77,7 +113,17 @@ export function QuickAddForm({
     if (!purpose) return;
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return;
 
-    const created = await onAdd({
+    if (props.record) {
+      await props.onUpdate(props.record, {
+        purpose,
+        description: description.trim(),
+        amount: parsedAmount,
+        type,
+      });
+      return;
+    }
+
+    const created = await props.onAdd({
       purpose,
       description: description.trim(),
       amount: parsedAmount,
@@ -121,7 +167,7 @@ export function QuickAddForm({
       </div>
 
       <div>
-        <label className="label" htmlFor="record-amount">
+        <label className="label" htmlFor={amountId}>
           金额
         </label>
         <div className="relative">
@@ -129,7 +175,7 @@ export function QuickAddForm({
             ¥
           </span>
           <input
-            id="record-amount"
+            id={amountId}
             ref={amountRef}
             className="field py-3 pl-8 text-2xl font-semibold tabular-nums"
             inputMode="decimal"
@@ -155,15 +201,17 @@ export function QuickAddForm({
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {purposes.map((item) => (
+          {purposeOptions.map((item) => (
             <button
-              key={item.id}
+              key={item.id === -1 ? `legacy-${item.name}` : item.id}
               type="button"
               onClick={() => setPurpose(item.name)}
               className={cn('chip', purpose === item.name && 'chip-active')}
             >
               {item.name}
-              {item.is_default === 1 && <span className="text-[10px] text-subtle">默认</span>}
+              {!editing && item.is_default === 1 && (
+                <span className="text-[10px] text-subtle">默认</span>
+              )}
             </button>
           ))}
           {purposeInputOpen && (
@@ -207,7 +255,7 @@ export function QuickAddForm({
               </button>
             </span>
           )}
-          {purposes.length === 0 && !purposeInputOpen && (
+          {purposeOptions.length === 0 && !purposeInputOpen && (
             <button
               type="button"
               className="chip border-dashed"
@@ -220,37 +268,41 @@ export function QuickAddForm({
       </div>
 
       <div>
-        <label className="label" htmlFor="record-description">
+        <label className="label" htmlFor={descriptionId}>
           备注 <span className="font-normal text-subtle">（可选）</span>
         </label>
         <div className="flex items-center gap-1.5">
           <input
-            id="record-description"
+            id={descriptionId}
             className="field"
             placeholder="例如：午饭、打车、工资"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar"
-            onChange={handleFiles}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="btn-secondary h-10 w-10 flex-shrink-0 p-0"
-            title="添加附件"
-            aria-label="添加附件"
-          >
-            <Paperclip className="h-4 w-4" />
-          </button>
+          {!editing && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar"
+                onChange={handleFiles}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="btn-secondary h-10 w-10 flex-shrink-0 p-0"
+                title="添加附件"
+                aria-label="添加附件"
+              >
+                <Paperclip className="h-4 w-4" />
+              </button>
+            </>
+          )}
         </div>
 
-        {files.length > 0 && (
+        {!editing && files.length > 0 && (
           <ul className="mt-2 space-y-1">
             {files.map((file, index) => (
               <li
@@ -276,13 +328,25 @@ export function QuickAddForm({
         )}
       </div>
 
-      <button
-        type="submit"
-        className="btn-primary w-full py-3"
-        disabled={submitting || !purpose || !amount}
-      >
-        {submitting ? '保存中…' : '记一笔'}
-      </button>
+      <div className="flex gap-2">
+        {onCancel && (
+          <button
+            type="button"
+            className="btn-secondary flex-1 py-3"
+            onClick={onCancel}
+            disabled={submitting}
+          >
+            取消
+          </button>
+        )}
+        <button
+          type="submit"
+          className="btn-primary flex-1 py-3"
+          disabled={submitting || !purpose || !amount}
+        >
+          {submitting ? '保存中…' : editing ? '保存修改' : '记一笔'}
+        </button>
+      </div>
     </form>
   );
 }

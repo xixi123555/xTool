@@ -218,13 +218,15 @@ interface UpdateRecordRequest extends AuthenticatedRequest {
 }
 
 /**
- * 更新记账记录（仅创建者可更新）
+ * 更新记账记录。
+ *
+ * 白名单内成员共同维护同一份账本，任何有记账权限的用户都可以修改记录，
+ * 因此这里不按创建者限制；删除接口仍只允许创建者操作。
  */
 router.put('/records/:id', async (req: Request, res: Response) => {
   const typedReq = req as unknown as UpdateRecordRequest;
   try {
     const id = parseInt(typedReq.params.id, 10);
-    const userId = typedReq.user.id;
     const { purpose, description, amount, type } = typedReq.body;
 
     if (isNaN(id)) {
@@ -232,12 +234,59 @@ router.put('/records/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    await Bookkeeping.update(id, userId, {
-      purpose,
-      description,
-      amount: amount !== undefined ? Number(amount) : undefined,
-      type,
-    });
+    const updates: {
+      purpose?: string;
+      description?: string;
+      amount?: number;
+      type?: 'expense' | 'income';
+    } = {};
+
+    if (purpose !== undefined) {
+      const trimmed = typeof purpose === 'string' ? purpose.trim() : '';
+      if (!trimmed) {
+        res.status(400).json({ error: '用途不能为空' });
+        return;
+      }
+      updates.purpose = trimmed;
+    }
+
+    if (description !== undefined) {
+      if (typeof description !== 'string') {
+        res.status(400).json({ error: '备注格式无效' });
+        return;
+      }
+      updates.description = description.trim();
+    }
+
+    if (amount !== undefined) {
+      const parsedAmount = Number(amount);
+      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+        res.status(400).json({ error: '请输入有效金额' });
+        return;
+      }
+      updates.amount = parsedAmount;
+    }
+
+    if (type !== undefined) {
+      if (type !== 'expense' && type !== 'income') {
+        res.status(400).json({ error: '记录类型无效' });
+        return;
+      }
+      updates.type = type;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      res.status(400).json({ error: '没有要修改的内容' });
+      return;
+    }
+
+    const existing = await Bookkeeping.getById(id);
+    if (!existing) {
+      res.status(404).json({ error: '记录不存在' });
+      return;
+    }
+
+    await Bookkeeping.update(id, updates);
 
     res.json({ success: true, message: '更新成功' });
   } catch (error) {

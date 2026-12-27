@@ -5,6 +5,7 @@ import { useIsMobile } from '../../shared/hooks/useMediaQuery';
 import { useAuthStore } from '../../shared/store/auth';
 import { Page, Spinner } from '../../shared/ui/Page';
 import { AttachmentViewer } from './components/AttachmentViewer';
+import { EditRecordDialog } from './components/EditRecordDialog';
 import { PurposeManager } from './components/PurposeManager';
 import { BookkeepingDesktop } from './desktop/BookkeepingDesktop';
 import { useBookkeeping } from './hooks/useBookkeeping';
@@ -32,6 +33,7 @@ export function BookkeepingPage() {
   const [keyword, setKeyword] = useState('');
   const [purposeManagerOpen, setPurposeManagerOpen] = useState(false);
   const [attachmentRecord, setAttachmentRecord] = useState<BookkeepingRecord | null>(null);
+  const [editingRecord, setEditingRecord] = useState<BookkeepingRecord | null>(null);
 
   useEffect(() => {
     if (
@@ -81,6 +83,7 @@ export function BookkeepingPage() {
     onKeywordChange: setKeyword,
     onCreatePurpose: bookkeeping.addPurpose,
     onOpenPurposeManager: () => setPurposeManagerOpen(true),
+    onEdit: (record: BookkeepingRecord) => setEditingRecord(record),
     onDelete: (record: BookkeepingRecord) => void bookkeeping.removeRecord(record),
     onViewAttachments: (record: BookkeepingRecord) => setAttachmentRecord(record),
     onAdd: async (input: Parameters<typeof bookkeeping.addRecord>[0]) => {
@@ -113,6 +116,20 @@ export function BookkeepingPage() {
         currentUserId={userId}
         onClose={() => setAttachmentRecord(null)}
         onChanged={() => void bookkeeping.refreshRecords()}
+      />
+
+      <EditRecordDialog
+        record={editingRecord}
+        mobile={isMobile}
+        purposes={bookkeeping.purposes}
+        submitting={bookkeeping.submitting}
+        onCreatePurpose={bookkeeping.addPurpose}
+        onClose={() => setEditingRecord(null)}
+        onUpdate={async (record, input) => {
+          const updated = await bookkeeping.updateRecord(record, input);
+          if (updated) setEditingRecord(null);
+          return updated;
+        }}
       />
     </>
   );

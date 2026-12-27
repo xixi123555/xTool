@@ -4,7 +4,7 @@ import { Page, PageHeader, SectionCard } from '../../../shared/ui/Page';
 import { SearchInput, SegmentedControl } from '../../../shared/ui/Controls';
 import { RecordList } from '../components/RecordList';
 import { SummaryCards } from '../components/SummaryCards';
-import { QuickAddForm } from '../components/QuickAddForm';
+import { RecordForm } from '../components/RecordForm';
 import { monthFilterOptions } from '../lib/bookkeeping';
 import type { BookkeepingViewProps } from '../viewTypes';
 
@@ -92,6 +92,7 @@ export function BookkeepingDesktop(props: BookkeepingViewProps) {
           <RecordList
             records={props.records}
             currentUserId={props.currentUserId}
+            onEdit={props.onEdit}
             onDelete={props.onDelete}
             onViewAttachments={props.onViewAttachments}
             emptyTitle={emptyTitle}
@@ -101,7 +102,7 @@ export function BookkeepingDesktop(props: BookkeepingViewProps) {
 
         <aside className="lg:sticky lg:top-4">
           <SectionCard title="记一笔" description="金额、用途必填，备注与附件可选">
-            <QuickAddForm
+            <RecordForm
               compact
               purposes={props.purposes}
               defaultPurpose={props.defaultPurpose}
