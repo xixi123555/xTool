@@ -94,6 +94,14 @@ async def authenticate_bearer(request: Request) -> ChatUser:
     raise HTTPException(status_code=401, detail="需要登录")
 
 
+async def require_member_bearer(request: Request) -> ChatUser:
+    """知识库、智能体编排等仅对正式账号开放；路人绕过前端直接请求也拿不到数据。"""
+    user = await authenticate_bearer(request)
+    if user.user_type == "guest":
+        raise HTTPException(status_code=403, detail="路人身份不能使用这个功能")
+    return user
+
+
 async def authenticate_cookie(cookie_header: str) -> Optional[ChatUser]:
     """socket.io 握手用：从 HTTP_COOKIE 请求头验证 BFF 会话。"""
     return await _fetch_user_by_cookie(cookie_header)

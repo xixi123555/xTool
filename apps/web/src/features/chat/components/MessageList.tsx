@@ -9,6 +9,7 @@ interface MessageListProps {
   currentUserId: string;
   hasMore: boolean;
   loading: boolean;
+  showBotHint?: boolean;
   onLoadMore: () => void;
 }
 
@@ -17,6 +18,7 @@ export function MessageList({
   currentUserId,
   hasMore,
   loading,
+  showBotHint = true,
   onLoadMore,
 }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -59,7 +61,9 @@ export function MessageList({
         <div className="flex h-full flex-col items-center justify-center text-center">
           <MessageSquare className="h-8 w-8 text-subtle" />
           <p className="mt-2 text-sm font-medium text-fg">还没有消息</p>
-          <p className="mt-1 text-xs text-subtle">发送第一条，或在输入框用 /bot 呼叫机器人。</p>
+          <p className="mt-1 text-xs text-subtle">
+            {showBotHint ? '发送第一条，或在输入框用 /bot 呼叫机器人。' : '发送第一条消息吧。'}
+          </p>
         </div>
       ) : (
         messages.map((message) => (

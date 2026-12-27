@@ -30,7 +30,10 @@ export class User {
    * 用 Token 里的声明补齐/更新本地资料镜像。
    * 首次登录自动建档；已迁移的用户保留原 sub，只刷新昵称、邮箱、头像。
    */
-  static async ensureFromAuth(authUser: AuthUser): Promise<UserType> {
+  static async ensureFromAuth(
+    authUser: AuthUser,
+    userType: UserType['user_type'] = 'normal',
+  ): Promise<UserType> {
     const id = authUser.sub;
     if (!id) throw new Error('认证会话缺少 sub');
     const username = displayNameOf(authUser);
@@ -42,22 +45,21 @@ export class User {
       const changed =
         existing.username !== username ||
         (existing.email ?? null) !== email ||
-        (existing.avatar ?? null) !== avatar;
+        (existing.avatar ?? null) !== avatar ||
+        existing.user_type !== userType;
       if (changed) {
-        await pool.execute('UPDATE users SET username = ?, email = ?, avatar = ? WHERE id = ?', [
-          username,
-          email,
-          avatar,
-          id,
-        ]);
-        return { ...existing, username, email, avatar };
+        await pool.execute(
+          'UPDATE users SET username = ?, email = ?, avatar = ?, user_type = ? WHERE id = ?',
+          [username, email, avatar, userType, id],
+        );
+        return { ...existing, username, email, avatar, user_type: userType };
       }
       return existing;
     }
 
     await pool.execute(
       `INSERT INTO users (id, username, email, avatar, user_type) VALUES (?, ?, ?, ?, ?)`,
-      [id, username, email, avatar, 'normal'],
+      [id, username, email, avatar, userType],
     );
     const created = await this.findById(id);
     if (!created) throw new Error('用户资料创建失败');

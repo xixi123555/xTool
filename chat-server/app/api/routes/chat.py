@@ -4,7 +4,7 @@ from uuid import uuid4
 from typing import Optional
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import JSONResponse
-from app.core.security import authenticate_bearer
+from app.core.security import authenticate_bearer, require_member_bearer
 from app.core.settings import settings
 from pydantic import BaseModel
 from app.schemas.chat import AgentChatRequest, ChatUser, SendMessageRequest
@@ -46,7 +46,6 @@ async def get_chat_messages(
     all_rooms: Optional[str] = None,
     user: ChatUser = Depends(authenticate_bearer),
 ):
-    del user
     all_rooms_flag = str(all_rooms or "").lower() in ("1", "true")
     messages = await fetch_history(
         room_id=room_id,
@@ -54,7 +53,14 @@ async def get_chat_messages(
         before_id=before_id,
         all_rooms=all_rooms_flag or room_id == "__all__",
     )
-    return {"success": True, "messages": [m.model_dump(mode="json") for m in messages]}
+    payload = []
+    for message in messages:
+        data = message.model_dump(mode="json")
+        # 历史消息里可能带知识库引用；路人不能看到受限的知识库内容。
+        if user.user_type == "guest":
+            data["rag_sources"] = []
+        payload.append(data)
+    return {"success": True, "messages": payload}
 
 
 @router.post("/send")
@@ -114,7 +120,7 @@ async def post_chat_upload(
 @router.post("/agent/send")
 async def post_chat_agent_send(
     body: AgentChatRequest,
-    user: ChatUser = Depends(authenticate_bearer),
+    user: ChatUser = Depends(require_member_bearer),
 ):
     text = (body.text or "").strip()
     if not text:
@@ -135,7 +141,7 @@ async def post_chat_agent_send(
 @router.post("/kb/ingest-text")
 async def post_kb_ingest_text(
     body: KbIngestTextRequest,
-    user: ChatUser = Depends(authenticate_bearer),
+    user: ChatUser = Depends(require_member_bearer),
 ):
     text = (body.text or "").strip()
     if not text:
@@ -157,7 +163,7 @@ async def post_kb_ingest_text(
 @router.post("/kb/ingest-file")
 async def post_kb_ingest_file(
     body: KbIngestFileRequest,
-    user: ChatUser = Depends(authenticate_bearer),
+    user: ChatUser = Depends(require_member_bearer),
 ):
     del user
     if not body.url:
@@ -181,7 +187,7 @@ async def post_kb_ingest_file(
 @router.post("/kb/rebuild-files")
 async def post_kb_rebuild_files(
     body: KbRebuildRequest,
-    user: ChatUser = Depends(authenticate_bearer),
+    user: ChatUser = Depends(require_member_bearer),
 ):
     del user
     try:

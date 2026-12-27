@@ -1,7 +1,7 @@
 import { ExternalLink, LogOut } from 'lucide-react';
 
 import { ACCOUNT_CENTER_URL } from '../../../shared/api/auth';
-import { signOut, useAuthStore } from '../../../shared/store/auth';
+import { isGuest, signOut, useAuthStore } from '../../../shared/store/auth';
 import { Avatar, Badge } from '../../../shared/ui/Controls';
 import { SectionCard } from '../../../shared/ui/Page';
 
@@ -19,7 +19,9 @@ export function ProfileSection() {
           <div>
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium text-fg">{user.username}</p>
-              <Badge tone="success">已登录</Badge>
+              <Badge tone={isGuest(user) ? 'default' : 'success'}>
+                {isGuest(user) ? '路人身份' : '已登录'}
+              </Badge>
             </div>
             <p className="mt-0.5 text-xs text-subtle">{user.email || '账号中心未公开邮箱'}</p>
           </div>

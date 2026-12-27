@@ -100,6 +100,10 @@ export function ChatPage() {
       const raw = text?.trim() ?? '';
 
       if (raw.startsWith('/bot ')) {
+        if (isGuest(user)) {
+          toast('路人身份暂不能使用机器人回答', 'error');
+          return;
+        }
         const question = raw.slice(5).trim();
         if (!question) {
           toast('请在 /bot 后输入问题', 'error');
@@ -243,13 +247,21 @@ export function ChatPage() {
           currentUserId={user?.id ?? ''}
           hasMore={hasMore}
           loading={loading}
+          showBotHint={!isGuest(user)}
           onLoadMore={loadMore}
         />
       </div>
 
       <Composer
         disabled={!connected}
-        placeholder={connected ? '输入消息，Enter 发送；/bot 问题 呼叫机器人' : '等待连接…'}
+        placeholder={
+          connected
+            ? isGuest(user)
+              ? '输入消息，Enter 发送'
+              : '输入消息，Enter 发送；/bot 问题 呼叫机器人'
+            : '等待连接…'
+        }
+        showBotHint={!isGuest(user)}
         onSend={handleSend}
       />
     </div>

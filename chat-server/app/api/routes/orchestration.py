@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from app.core.security import authenticate_bearer
+from app.core.security import require_member_bearer
 from app.schemas.chat import ChatUser
 from app.schemas.orchestration import (
     ExecuteOrchestrationRequest,
@@ -22,13 +22,13 @@ router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
 
 @router.get("")
-async def list_flows(user: ChatUser = Depends(authenticate_bearer)):
+async def list_flows(user: ChatUser = Depends(require_member_bearer)):
     del user
     return {"success": True, "items": await list_orchestrations()}
 
 
 @router.get("/{flow_id}")
-async def get_flow(flow_id: int, user: ChatUser = Depends(authenticate_bearer)):
+async def get_flow(flow_id: int, user: ChatUser = Depends(require_member_bearer)):
     del user
     flow = await get_orchestration(flow_id)
     if not flow:
@@ -37,7 +37,7 @@ async def get_flow(flow_id: int, user: ChatUser = Depends(authenticate_bearer)):
 
 
 @router.post("")
-async def create_flow(body: SaveOrchestrationRequest, user: ChatUser = Depends(authenticate_bearer)):
+async def create_flow(body: SaveOrchestrationRequest, user: ChatUser = Depends(require_member_bearer)):
     flow_id = await create_orchestration(
         name=body.name, description=body.description or "", graph=body.graph.model_dump(), created_by=user.id
     )
@@ -46,7 +46,7 @@ async def create_flow(body: SaveOrchestrationRequest, user: ChatUser = Depends(a
 
 @router.put("/{flow_id}")
 async def update_flow(
-    flow_id: int, body: UpdateOrchestrationRequest, user: ChatUser = Depends(authenticate_bearer)
+    flow_id: int, body: UpdateOrchestrationRequest, user: ChatUser = Depends(require_member_bearer)
 ):
     del user
     ok = await update_orchestration(
@@ -63,7 +63,7 @@ async def update_flow(
 
 
 @router.delete("/{flow_id}")
-async def delete_flow(flow_id: int, user: ChatUser = Depends(authenticate_bearer)):
+async def delete_flow(flow_id: int, user: ChatUser = Depends(require_member_bearer)):
     del user
     ok = await remove_orchestration(flow_id)
     if not ok:
@@ -73,7 +73,7 @@ async def delete_flow(flow_id: int, user: ChatUser = Depends(authenticate_bearer
 
 @router.post("/{flow_id}/execute")
 async def execute_flow(
-    flow_id: int, body: ExecuteOrchestrationRequest, user: ChatUser = Depends(authenticate_bearer)
+    flow_id: int, body: ExecuteOrchestrationRequest, user: ChatUser = Depends(require_member_bearer)
 ):
     del user
     try:
@@ -87,4 +87,3 @@ async def execute_flow(
         return JSONResponse(status_code=404, content={"error": str(exc)})
     except Exception:
         return JSONResponse(status_code=500, content={"error": "执行编排失败"})
-

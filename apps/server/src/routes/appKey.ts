@@ -3,7 +3,7 @@
  */
 import express, { Request, Response } from 'express';
 import { AppKey } from '../models/AppKey.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, denyGuest } from '../middleware/auth.js';
 import { AuthenticatedRequest } from '../types/index.js';
 
 const router = express.Router();
@@ -12,6 +12,7 @@ const router = express.Router();
 router.use((req, res, next) => {
   authenticate(req as unknown as AuthenticatedRequest, res, next);
 });
+router.use(denyGuest);
 
 interface SaveAppKeyRequest extends AuthenticatedRequest {
   body: {

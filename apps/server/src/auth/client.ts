@@ -10,6 +10,7 @@ import cookieParser from 'cookie-parser';
 import type { Request, Response } from 'express';
 
 import { createAuthClient, type AuthSession } from './sdk.js';
+import { xtoolUserTypeFromRoles, type XtoolUserType } from './roles.js';
 
 function requiredEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -22,6 +23,8 @@ function requiredEnv(name: string): string {
 export const XTOOL_CLIENT_ID = process.env.XTOOL_CLIENT_ID?.trim() || 'xtool-web';
 /** 账号中心里 xTool 应用的角色；只有被显式授予该角色的账号才能使用 xTool */
 export const XTOOL_MEMBER_ROLE = `${XTOOL_CLIENT_ID}.member`;
+/** 账号中心“路人身份登录”授予的受限角色 */
+export const XTOOL_GUEST_ROLE = `${XTOOL_CLIENT_ID}.guest`;
 export const XTOOL_WEB_URL = requiredEnv('XTOOL_WEB_URL').replace(/\/+$/, '');
 export const AUTH_CENTER_URL = requiredEnv('AUTH_CENTER_URL').replace(/\/+$/, '');
 export const XTOOL_COOKIE_SECRET = requiredEnv('XTOOL_COOKIE_SECRET');
@@ -57,7 +60,16 @@ export function getSessionFromCookieHeader(
   return auth.getSession(request);
 }
 
-/** 登录成功但未开通 xTool 访问权限的账号，不能进入业务接口 */
+/**
+ * 当前会话在 xTool 的身份：正式成员优先于路人角色。
+ * 一个账号同时有 member 和 guest 角色时按正常用户处理；都没有则无权进入 xTool。
+ */
+export function xtoolUserType(session: AuthSession | undefined): XtoolUserType | null {
+  if (!session) return null;
+  return xtoolUserTypeFromRoles(session.user.roles, XTOOL_CLIENT_ID);
+}
+
+/** 登录成功且拥有 xTool 成员或路人角色，才允许进入业务接口 */
 export function hasXtoolAccess(session: AuthSession | undefined): boolean {
-  return Boolean(session?.user.roles.includes(XTOOL_MEMBER_ROLE));
+  return xtoolUserType(session) !== null;
 }

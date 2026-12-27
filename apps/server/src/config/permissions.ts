@@ -10,6 +10,7 @@ import type { UserSummary } from '@xtool/shared';
 interface Identity {
   id: string;
   username: string;
+  user_type?: string;
 }
 
 function parseList(raw: string | undefined): string[] {
@@ -24,9 +25,10 @@ export function bookkeepingAllowedUsers(): string[] {
   return parseList(process.env.BOOKKEEPING_ALLOWED_USERS);
 }
 
-/** 这个账号能不能用记账：白名单为空时所有人都能用 */
+/** 这个账号能不能用记账：路人身份一律不能用；白名单为空时其余账号不限制 */
 export function canUseBookkeeping(user: Identity | null | undefined): boolean {
   if (!user) return false;
+  if (user.user_type === 'guest') return false;
   const allowed = bookkeepingAllowedUsers();
   if (allowed.length === 0) return true;
   return allowed.includes(String(user.id)) || allowed.includes(user.username.toLowerCase());

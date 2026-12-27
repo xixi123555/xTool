@@ -16,7 +16,7 @@ import {
 } from '@xtool/shared';
 
 import { User } from '../../models/User.js';
-import { getSessionFromCookieHeader, hasXtoolAccess } from '../../auth/client.js';
+import { getSessionFromCookieHeader, xtoolUserType } from '../../auth/client.js';
 import * as store from './store.js';
 
 /**
@@ -90,15 +90,13 @@ export function attachXiangqiRealtime(io: Server): void {
         next(new Error('未登录'));
         return;
       }
-      if (!hasXtoolAccess(session)) {
+      const userType = xtoolUserType(session);
+      if (!userType) {
         next(new Error('没有权限'));
         return;
       }
-      const user = await User.findById(session.user.sub);
-      if (!user) {
-        next(new Error('用户不存在'));
-        return;
-      }
+      // 正式账号首次连接也补建资料镜像；路人同样在这里落成 guest。
+      const user = await User.ensureFromAuth(session.user, userType);
       socket.data.user = { id: user.id, name: user.username } satisfies SessionUser;
       next();
     } catch {

@@ -6,7 +6,7 @@
  * 这里只读取该会话并返回业务前端需要的用户资料。
  */
 import express, { Request, Response } from 'express';
-import { auth, hasXtoolAccess } from '../auth/client.js';
+import { auth, xtoolUserType } from '../auth/client.js';
 import { toPublicUser } from '../config/permissions.js';
 import { User } from '../models/User.js';
 
@@ -19,11 +19,12 @@ router.get('/me', async (req: Request, res: Response): Promise<void> => {
       res.json({ success: true, user: null });
       return;
     }
-    if (!hasXtoolAccess(session)) {
+    const userType = xtoolUserType(session);
+    if (!userType) {
       res.json({ success: true, user: null, forbidden: true });
       return;
     }
-    const user = await User.ensureFromAuth(session.user);
+    const user = await User.ensureFromAuth(session.user, userType);
     res.json({ success: true, user: toPublicUser(user) });
   } catch (error) {
     console.error('获取当前用户失败:', error);

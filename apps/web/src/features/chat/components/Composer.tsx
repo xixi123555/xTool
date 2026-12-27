@@ -7,10 +7,11 @@ import { toast } from '../../../shared/store/feedback';
 interface ComposerProps {
   disabled?: boolean;
   placeholder?: string;
+  showBotHint?: boolean;
   onSend: (payload: { text?: string; files?: File[] }) => Promise<void> | void;
 }
 
-export function Composer({ disabled, placeholder, onSend }: ComposerProps) {
+export function Composer({ disabled, placeholder, showBotHint = true, onSend }: ComposerProps) {
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
@@ -113,7 +114,9 @@ export function Composer({ disabled, placeholder, onSend }: ComposerProps) {
           <SendHorizontal className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1 px-1 text-[11px] text-subtle">/bot 问题：呼叫机器人回答并引用知识库</p>
+      {showBotHint && (
+        <p className="mt-1 px-1 text-[11px] text-subtle">/bot 问题：呼叫机器人回答并引用知识库</p>
+      )}
     </div>
   );
 }

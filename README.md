@@ -111,6 +111,14 @@ xTool 不再维护本地密码、注册、邮箱验证码与自签 JWT：
 - chat-server 的浏览器请求把 Cookie 原样交给 xTool Server 的 `/api/auth/me` 校验（`PY_CHAT_AUTH_ME_URL`，默认 `http://127.0.0.1:5198/api/auth/me`）；MCP 仍用 MCP Key。`PY_CHAT_AGENT_USER_ID` 需配置为有效的 `users.id`（Keycloak sub）。旧的 `JWT_SECRET` 与 `XTOOL_JWT_TOKEN` 不再参与认证。
 - `BOOKKEEPING_ALLOWED_USERS` 里写用户名或 Keycloak sub（用户系统切换后不再用旧数字 id）。当前生产只有两个 sub 在名单里。
 
+### 路人身份登录
+
+- 账号中心统一登录页为 `xtool-web`（`config/apps.yml` 中 `allowGuest: true`，并声明 `guest` 角色）显示「路人身份登录」：点一下即可，不用输入账号密码。已有正式账号的 SSO 会话时仍直接按正常用户登录；`xtool-web.member` 优先于 `xtool-web.guest`。
+- 每次路人登录由账号中心在 Keycloak 创建一个独立的 `guest_<随机>` 账号（显示名「路人XXXX」、独立 `sub`），只授予 `xtool-web.guest` 角色，不授予 `member`，也不写入账号中心的「最近账号」。xTool 的 `xtoolUserType()` 按 Token 的 `roles` 识别 `guest`，`User.ensureFromAuth()` 把 `users.user_type` 记为 `guest`（已有账号角色变化会同步）。
+- 路人可用：待办、聊天室（不含 `/bot` 引用回答，也不返回历史消息里的知识库来源）、代码助手、中国象棋（含在线对弈的大厅、建房、进房与 socket 连接）、全部工具里的 JSON/文本对比/视频转 GIF/股票、应用下载只读、设置里的个人/外观。
+- 路人不可用（菜单/路由隐藏 + 服务端拒绝）：记账（`canUseBookkeeping` 对 guest 永远 false，即使白名单为空；接口 403、访问 `/bookkeeping` 跳 `/todo`）、AI 服务密钥（`/api/appkey/*` 403）、MCP Key（`/api/mcpkey/*` 403）、知识库（chat-server `/api/chat/kb/*` 403）、智能体编排（chat-server `/api/orchestration/*` 403）、翻译、网页阅读（`RequireMember` 跳 `/tools`）、应用上传/修改（原有 guest 检查继续有效）。
+- 路人账号是真实 Keycloak 用户，当前没有自动过期/清理；需要时按 `guest_` 用户名在 Keycloak Admin Console 清理。决策见账号中心仓库的 `docs/adr/0003-guest-identity-login.md`。
+
 从旧用户系统迁到 Keycloak 时执行了 `apps/server/migrations/20261219_keycloak_user_ids.sql`：只保留
 `爸爸会摸鱼`（旧 id 1 → `ef49c2c3-5637-427b-870f-dc31ae8fe6d3`）与
 `放生了句句`（旧 id 7 → `dcb193f4-fbc1-4e6f-883d-bfc35f7c0864`）两个账号及其业务数据，
@@ -255,7 +263,7 @@ bash .dsh/skills/xtool-deploy/bin/xtool-deploy rollback
 
 记账默认**只对白名单账号开放**：服务端读 `BOOKKEEPING_ALLOWED_USERS`（逗号分隔，支持用户名或用户 id，忽略大小写）。
 
-- 没权限的账号：侧边栏 / 手机底栏不显示「记账」，直接访问 `/bookkeeping` 会跳到待办，接口返回 403，拿不到账本数据。
+- 没权限的账号：侧边栏 / 手机底栏不显示「记账」，直接访问 `/bookkeeping` 会跳到待办，接口返回 403，拿不到账本数据。**路人身份一律没有记账权限**（即使 `BOOKKEEPING_ALLOWED_USERS` 为空）。
 - 留空表示不限制（本地开发默认全开）。
 - 生产当前配置：`BOOKKEEPING_ALLOWED_USERS=1,7`（「爸爸会摸鱼」「放生了句句」两个账号）。
 

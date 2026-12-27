@@ -37,7 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: '工作台',
     items: [
-      { path: '/bookkeeping', label: '记账', icon: Wallet, guestAllowed: true, mobileTab: true },
+      { path: '/bookkeeping', label: '记账', icon: Wallet, mobileTab: true },
       { path: '/todo', label: '待办', icon: ListChecks, guestAllowed: true, mobileTab: true },
     ],
   },
@@ -112,25 +112,27 @@ function isGuestUser(user: UserSummary | null): boolean {
 
 /** 记账只对白名单账号开放；没拿到权限信息时按可用来处理，避免误伤 */
 function canSeeBookkeeping(user: UserSummary | null): boolean {
+  if (isGuestUser(user)) return false;
   return user?.permissions?.bookkeeping !== false;
+}
+
+function canSeeNavItem(user: UserSummary | null, item: NavItem): boolean {
+  if (isGuestUser(user) && !item.guestAllowed) return false;
+  if (item.path === '/bookkeeping' && !canSeeBookkeeping(user)) return false;
+  return true;
 }
 
 /** 当前账号能看到的导航分组（访客 + 功能白名单一起过滤） */
 export function visibleNavItems(user: UserSummary | null): NavGroup[] {
-  const guest = isGuestUser(user);
   return NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => {
-      if (guest && !item.guestAllowed) return false;
-      if (item.path === '/bookkeeping' && !canSeeBookkeeping(user)) return false;
-      return true;
-    }),
+    items: group.items.filter((item) => canSeeNavItem(user, item)),
   })).filter((group) => group.items.length > 0);
 }
 
 /** 移动端底栏：同样去掉没权限的入口 */
 export function visibleMobileTabs(user: UserSummary | null): NavItem[] {
-  return MOBILE_TABS.filter((item) => !(item.path === '/bookkeeping' && !canSeeBookkeeping(user)));
+  return MOBILE_TABS.filter((item) => canSeeNavItem(user, item));
 }
 
 export const QUICK_TOOLS: NavItem[] = [

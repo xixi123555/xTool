@@ -32,8 +32,14 @@ describe('导航按功能权限过滤', () => {
   it('访客依旧只看到开放给路人的入口', () => {
     const guest = user({ user_type: 'guest', permissions: { bookkeeping: true } });
     const items = paths(visibleNavItems(guest));
-    expect(items).toContain('/bookkeeping');
+    expect(items).toContain('/todo');
+    expect(items).toContain('/games/xiangqi');
+    expect(items).not.toContain('/bookkeeping');
     expect(items).not.toContain('/ai/knowledge');
+    expect(items).not.toContain('/ai/orchestrator');
+    expect(items).not.toContain('/tools/translate');
+    expect(items).not.toContain('/tools/reader');
+    expect(visibleMobileTabs(guest).map((item) => item.path)).not.toContain('/bookkeeping');
   });
 
   it('工具链分组下提供应用下载入口，访客也可查看', () => {
