@@ -49,6 +49,21 @@ export type Difficulty = 'low' | 'medium' | 'high';
 
 export type GameStatus = 'playing' | 'red-win' | 'black-win' | 'draw';
 
+/**
+ * 终局原因。前六种由棋局本身触发，后三种是平台层的结果。
+ * 文案与持久化都依赖这些稳定的英文代号，避免把展示文案写进规则层。
+ */
+export type GameEndReason =
+  | 'checkmate'
+  | 'stalemate'
+  | 'long-check'
+  | 'repetition'
+  | 'no-capture'
+  | 'insufficient'
+  | 'resign'
+  | 'draw-agreed'
+  | 'abandoned';
+
 export const BOARD_WIDTH = 9;
 export const BOARD_HEIGHT = 10;
 export const RED = 'red' as const;

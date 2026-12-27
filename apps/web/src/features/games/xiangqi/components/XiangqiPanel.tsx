@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
 
 import { cn } from '../../../../shared/lib/cn';
 import { Badge, SegmentedControl } from '../../../../shared/ui/Controls';
-import { resultTitle, statusTone } from '../status';
+import { endReasonText, resultTitle, statusTone } from '../status';
 import {
   DIFFICULTY_LABELS,
   MODE_LABELS,
@@ -114,7 +114,7 @@ export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
           : `${SIDE_LABELS[snapshot.turn]}行棋`;
   const statusDetail =
     snapshot.status !== 'playing'
-      ? `共 ${moves.length} 手`
+      ? (endReasonText(snapshot.endReason) ?? `共 ${moves.length} 手`)
       : inCheck
         ? `${SIDE_LABELS[snapshot.turn]}需要应将`
         : `第 ${moves.length + 1} 手`;

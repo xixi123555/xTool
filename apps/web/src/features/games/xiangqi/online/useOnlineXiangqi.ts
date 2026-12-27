@@ -9,6 +9,7 @@ import type { Socket } from 'socket.io-client';
 
 import {
   buildSnapshot,
+  detectLastTactic,
   legalMovesFrom,
   pieceAt,
   type MatchErrorCode,
@@ -129,6 +130,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     () => (selected ? legalMovesFrom(snapshot.board, selected) : []),
     [selected, snapshot.board],
   );
+  const tactic = useMemo(() => detectLastTactic(moves), [moves]);
   const playing = snapshot.status === 'playing';
   const interactive =
     Boolean(view) &&
@@ -362,6 +364,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     thinking: false,
     aiStatus: null,
     aiNotice: null,
+    tactic,
     interactive,
     canUndo,
     selectSquare,

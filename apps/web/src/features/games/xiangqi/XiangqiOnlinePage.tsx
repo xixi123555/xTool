@@ -22,6 +22,7 @@ import { BoardView } from './components/BoardView';
 import { fetchMyMatches, type OnlineMatchSummary } from './online/api';
 import { useOnlineXiangqi } from './online/useOnlineXiangqi';
 import { playerNamesOf } from './online/labels';
+import { endReasonText } from './status';
 import { SIDE_LABELS, type Side } from './types';
 import type { MatchView } from '@xtool/shared';
 import { useFullscreen } from './useFullscreen';
@@ -61,22 +62,31 @@ function onlineStatusText(args: {
   return turn === mySide ? '轮到你走' : '等对方走';
 }
 
-/** 终局说明：按结束原因给一句人话，别用本地对局那句「同一局面出现三次」 */
+/** 终局说明：站在当前玩家视角，把服务端/规则层的终局原因说成一句人话 */
 function endNote(view: MatchView, mySide: Side): string {
   const opponent = mySide === 'red' ? 'black' : 'red';
+  const won = view.status === `${mySide}-win`;
   switch (view.endReason) {
     case 'resign':
-      return view.status === `${mySide}-win` ? '对方认输。' : '你认输了。';
+      return won ? '对方认输。' : '你认输了。';
     case 'draw-agreed':
       return '双方同意和棋。';
     case 'abandoned':
-      return view.status === `${mySide}-win` ? '对方掉线，判你赢。' : '掉线太久，这一局判负。';
+      return won ? '对方掉线，判你赢。' : '掉线太久，这一局判负。';
     case 'checkmate':
-      return view.status === `${mySide}-win`
-        ? '将死，你赢了。'
-        : `被将死，${opponent === 'black' ? '黑方' : '红方'}赢了。`;
+      return won ? '将死，你赢了。' : `被将死，${SIDE_LABELS[opponent]}赢了。`;
+    case 'stalemate':
+      return won ? '困毙，你赢了。' : `被困毙，${SIDE_LABELS[opponent]}赢了。`;
+    case 'long-check':
+      return won ? '对方长将违例，判你赢。' : '你长将违例，这一局判负。';
+    case 'repetition':
+      return '循环不变，本局作和。';
+    case 'no-capture':
+      return '六十回合无吃子，本局作和。';
+    case 'insufficient':
+      return '双方无进攻子力，本局作和。';
     default:
-      return '对局结束，点「再来一局」在这个房间重开。';
+      return endReasonText(view.endReason) ?? '对局结束，点「再来一局」在这个房间重开。';
   }
 }
 
@@ -136,7 +146,9 @@ export function XiangqiOnlinePage() {
           ? `可选 ${game.targets.length} 个落点`
           : '该棋子暂无合法落点'
         : lastRecord
-          ? `上一步 ${SIDE_LABELS[lastRecord.side]} ${lastRecord.notation}`
+          ? `上一步 ${SIDE_LABELS[lastRecord.side]} ${lastRecord.notation}${
+              game.tactic ? ` · ${game.tactic.label}` : ''
+            }`
           : '点选棋子开始对局';
 
   // 邀请链接进来：等连上服务器后自动用房间码进房
@@ -342,6 +354,7 @@ export function XiangqiOnlinePage() {
             onRestart={game.rematch}
             flipped={flipped}
             names={names}
+            endReason={view.endReason}
             statusText={onlineStatusText({
               view,
               mySide,
@@ -417,11 +430,9 @@ export function XiangqiOnlinePage() {
 
               <BoardView
                 game={game}
-                onRestart={game.rematch}
                 frameStyle={game.board3d ? PAGE_FRAME_3D : PAGE_FRAME_2D}
                 flipped={flipped}
-                resultNote={endNote(view, mySide)}
-                showResultUndo={false}
+                endReason={view.endReason}
               />
 
               <div className="mt-3 flex min-w-0 items-center gap-2">
@@ -462,9 +473,25 @@ export function XiangqiOnlinePage() {
                     <span>{hint}</span>
                   </>
                 )}
+                {view.status !== 'playing' && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{endNote(view, mySide)}</span>
+                  </>
+                )}
               </div>
 
               <div className="mt-3 flex items-center justify-center gap-2">
+                {view.status !== 'playing' && view.players.black && (
+                  <button
+                    type="button"
+                    className="btn-primary h-8 px-3 text-xs"
+                    onClick={game.rematch}
+                    disabled={game.busy}
+                  >
+                    再来一局
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn-secondary h-8 px-3 text-xs"

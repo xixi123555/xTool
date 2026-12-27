@@ -1,11 +1,10 @@
 /**
- * 棋盘外框：棋盘本体加上终局结算浮层。
+ * 棋盘外框：棋盘本体加上棋盘内的毛笔提示。
  *
  * 立体棋盘（默认）由 three.js 画，长边朝向在场景内部旋转；
- * 平面棋盘旋转本体，结算浮层始终留在外框上，全屏横放时文字依然正向。
+ * 平面棋盘旋转本体，提示文字始终留在外框上，全屏横放时依然正向。
  * 浏览器建不出 WebGL 或立体棋盘加载失败时自动退回平面棋盘。
  */
-import { Crown } from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -20,11 +19,11 @@ import { cn } from '../../../../shared/lib/cn';
 // 棋盘、战果、飞行棋子的样式都在这份文件里，跟着棋盘组件一起加载，
 // 免得只访问在线对弈页时缺样式（热区错位、点击被挡）
 import '../xiangqi.css';
-import type { Piece, Side } from '../types';
+import type { GameEndReason, Piece, Side, TacticalCue } from '../types';
 import { useCaptureFlight } from '../captureFlight';
-import { resultTitle } from '../status';
 import { supportsWebGL } from '../three/support';
 import type { XiangqiGame } from '../useXiangqiGame';
+import { BrushCue, BrushLongCheck, BrushResult } from './BrushCallout';
 import { XiangqiBoard } from './XiangqiBoard';
 
 /** three.js 只在用到立体棋盘时才加载，不拖慢其它页面 */
@@ -34,7 +33,6 @@ const Xiangqi3DBoard = lazy(() =>
 
 interface BoardViewProps {
   game: XiangqiGame;
-  onRestart: () => void;
   /** 外框尺寸：普通页面给宽度上限，全屏给算好的宽高 */
   frameStyle: CSSProperties;
   /** 平面棋盘的宽度（未旋转时）；不传则撑满外框宽度 */
@@ -45,10 +43,8 @@ interface BoardViewProps {
   rotated?: boolean;
   /** 执黑时整盘再转 180°，自己的棋子在下方（平面与立体一致） */
   flipped?: boolean;
-  /** 终局说明文字；在线对局按结束原因换一句 */
-  resultNote?: string;
-  /** 终局浮层是否给「悔棋」按钮；在线对局结束不能再悔 */
-  showResultUndo?: boolean;
+  /** 在线对局的终局原因由服务端给；认输、和棋协商这些棋谱推不出来 */
+  endReason?: GameEndReason | null;
 }
 
 /**
@@ -117,20 +113,38 @@ function FlatBoard({
 
 export function BoardView({
   game,
-  onRestart,
   frameStyle,
   boardWidth,
   rotated = false,
   flipped = false,
   className = 'mx-auto',
-  resultNote,
-  showResultUndo = true,
+  endReason,
 }: BoardViewProps) {
-  const { snapshot, mode, humanSide } = game;
+  const { snapshot, mode, humanSide, tactic } = game;
   const requestCaptureFlight = useCaptureFlight((state) => state.request);
   const [webgl] = useState(supportsWebGL);
   const [unavailable, setUnavailable] = useState(false);
   const onUnavailable = useCallback(() => setUnavailable(true), []);
+  const [announcement, setAnnouncement] = useState<TacticalCue | null>(null);
+  const previousPlyRef = useRef(snapshot.ply);
+  // 在线对局的房间状态可能在不走子时刷新，提示只跟着手数与胜负变化
+  const tacticRef = useRef(tactic);
+  tacticRef.current = tactic;
+
+  useEffect(() => {
+    const previousPly = previousPlyRef.current;
+    previousPlyRef.current = snapshot.ply;
+    const nextTactic = tacticRef.current;
+    // 只给「刚刚新增的一手」出提示；刷新、悔棋与重开都不重播
+    if (snapshot.ply !== previousPly + 1 || snapshot.status !== 'playing' || !nextTactic) {
+      setAnnouncement(null);
+      return;
+    }
+    setAnnouncement(nextTactic);
+    const timer = window.setTimeout(() => setAnnouncement(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [snapshot.ply, snapshot.status]);
+
   const handleCaptureArrive = useCallback(
     (info: { owner: Side; piece: Piece; from: { x: number; y: number; size: number } }) => {
       requestCaptureFlight({
@@ -143,9 +157,10 @@ export function BoardView({
     [requestCaptureFlight, rotated],
   );
   const solid = game.board3d && webgl && !unavailable;
+  const finalReason = snapshot.status === 'playing' ? null : (endReason ?? snapshot.endReason);
 
   return (
-    <div className={cn('relative', className)} style={frameStyle}>
+    <div className={cn('xq-stage relative', className)} style={frameStyle}>
       {solid ? (
         <Suspense
           fallback={
@@ -187,39 +202,21 @@ export function BoardView({
         />
       )}
 
-      {/* 终局提示只占棋盘中间一小块：不压暗、不模糊整盘，能看清最后的局面再点「再来一局」 */}
-      {snapshot.status !== 'playing' && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-3">
-          <div className="pointer-events-auto w-full max-w-[272px] rounded-2xl border border-line/80 bg-surface/85 px-4 py-3 text-center shadow-pop backdrop-blur-[2px]">
-            <p className="flex items-center justify-center gap-1.5 text-base font-semibold text-fg">
-              <Crown
-                className={cn(
-                  'h-4 w-4',
-                  snapshot.status === 'draw' ? 'text-subtle' : 'text-accent',
-                )}
-                aria-hidden="true"
-              />
-              {resultTitle(snapshot.status, mode, humanSide)}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-subtle">
-              {resultNote ??
-                (snapshot.status === 'draw'
-                  ? '同一局面出现三次，本局作和。'
-                  : '对局结束，可以再来一局。')}
-            </p>
-            <div className="mt-3 flex gap-2">
-              {showResultUndo && (
-                <button type="button" className="btn-secondary h-9 flex-1" onClick={game.undo}>
-                  悔棋
-                </button>
-              )}
-              <button type="button" className="btn-primary h-9 flex-1" onClick={onRestart}>
-                再来一局
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 提示直接写在棋盘上；只是一层不接收点击的毛笔字，不再用弹窗遮住局面 */}
+      {snapshot.status !== 'playing' ? (
+        <BrushResult
+          status={snapshot.status}
+          mode={mode}
+          humanSide={humanSide}
+          reason={finalReason}
+          tactic={tactic}
+        />
+      ) : /* 长将警告与杀法提示共用棋盘中央，先让刚出现的杀法字停一会儿 */
+      announcement ? (
+        <BrushCue cue={announcement} />
+      ) : snapshot.longCheckSide ? (
+        <BrushLongCheck side={snapshot.longCheckSide} />
+      ) : null}
     </div>
   );
 }

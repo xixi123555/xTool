@@ -240,7 +240,7 @@ export async function initDatabase(): Promise<void> {
         black_user_id VARCHAR(64) NULL,
         black_name VARCHAR(50) NULL,
         status VARCHAR(16) NOT NULL COMMENT 'waiting/playing/red-win/black-win/draw',
-        end_reason VARCHAR(16) NULL COMMENT 'checkmate/resign/draw-agreed/abandoned',
+        end_reason VARCHAR(16) NULL COMMENT 'GameEndReason：checkmate/stalemate/long-check/repetition/no-capture/insufficient/resign/draw-agreed/abandoned',
         moves_json LONGTEXT NOT NULL COMMENT 'MoveRecord 数组',
         undo_request VARCHAR(8) NULL COMMENT '提了悔棋的一方',
         draw_offer VARCHAR(8) NULL COMMENT '提了和棋的一方',

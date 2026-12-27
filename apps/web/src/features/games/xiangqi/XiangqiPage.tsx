@@ -19,7 +19,7 @@ import { FullscreenStage } from './components/FullscreenStage';
 import { PlayerTag } from './components/PlayerTag';
 import { ThinkingDots } from './components/ThinkingDots';
 import { XiangqiPanel } from './components/XiangqiPanel';
-import { playerNames, turnText } from './status';
+import { endReasonText, playerNames, turnText } from './status';
 import { SIDE_LABELS } from './types';
 import { useFullscreen } from './useFullscreen';
 import { useXiangqiGame } from './useXiangqiGame';
@@ -57,16 +57,22 @@ export function XiangqiPage() {
     clearCaptureFlight();
   }, [clearCaptureFlight, moves.length]);
   const lastRecord = moves.at(-1);
-  const hint = selected
-    ? targets.length > 0
-      ? `可选 ${targets.length} 个落点`
-      : '该棋子暂无合法落点'
-    : lastRecord
-      ? `上一步 ${SIDE_LABELS[lastRecord.side]} ${lastRecord.notation}`
-      : '点选棋子查看可落子位置';
+  const lastMoveHint = lastRecord
+    ? `上一步 ${SIDE_LABELS[lastRecord.side]} ${lastRecord.notation}${
+        game.tactic ? ` · ${game.tactic.label}` : ''
+      }`
+    : '点选棋子查看可落子位置';
+  const hint = !playing
+    ? (endReasonText(snapshot.endReason) ?? lastMoveHint)
+    : selected
+      ? targets.length > 0
+        ? `可选 ${targets.length} 个落点`
+        : '该棋子暂无合法落点'
+      : lastMoveHint;
 
   const handleRestart = async () => {
-    if (moves.length === 0) {
+    // 对局已经结束时不必再确认「当前棋局会被清空」
+    if (moves.length === 0 || snapshot.status !== 'playing') {
       game.restart();
       return;
     }
@@ -139,11 +145,7 @@ export function XiangqiPage() {
                 />
               </div>
 
-              <BoardView
-                game={game}
-                onRestart={handleRestart}
-                frameStyle={game.board3d ? PAGE_FRAME_3D : PAGE_FRAME_2D}
-              />
+              <BoardView game={game} frameStyle={game.board3d ? PAGE_FRAME_3D : PAGE_FRAME_2D} />
 
               {/* 红方在下：名牌后面是红方已经吃掉的棋子 */}
               <div className="mt-3 flex min-w-0 items-center gap-2">
@@ -161,7 +163,7 @@ export function XiangqiPage() {
                 />
               </div>
 
-              <div className="mt-3 flex items-center gap-3">
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 <p className="flex min-h-5 min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-subtle">
                   <span
                     role="status"
@@ -176,6 +178,15 @@ export function XiangqiPage() {
                   </span>
                   <span>{hint}</span>
                 </p>
+                {!playing && (
+                  <button
+                    type="button"
+                    className="btn-primary h-8 flex-shrink-0 px-3 text-xs"
+                    onClick={() => void handleRestart()}
+                  >
+                    再来一局
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn-secondary h-8 flex-shrink-0 px-3 text-xs"

@@ -5,6 +5,7 @@ import { moveNotation } from './notation';
 import {
   evaluatePosition,
   generateLegalMoves,
+  isInsufficientMaterial,
   isInCheck,
   legalMovesFrom,
   isLegalMove,
@@ -135,7 +136,38 @@ describe('中国象棋规则', () => {
 
     expect(isInCheck(board, 'black')).toBe(true);
     expect(generateLegalMoves(board, 'black')).toHaveLength(0);
-    expect(evaluatePosition(board, 'black')).toEqual({ status: 'red-win', checkSide: 'black' });
+    expect(evaluatePosition(board, 'black')).toEqual({
+      status: 'red-win',
+      checkSide: 'black',
+      endReason: 'checkmate',
+    });
+  });
+
+  it('困毙同样判负，但终局原因与将死区分开', () => {
+    // 黑将没有受将；两辆车斜着一上一下封住九宫里的三个相邻点
+    const board = emptyBoard();
+    place(board, 4, 0, 'black', 'king');
+    place(board, 3, 9, 'red', 'king');
+    place(board, 3, 1, 'red', 'rook');
+    place(board, 5, 1, 'red', 'rook');
+    expect(isInCheck(board, 'black')).toBe(false);
+    expect(generateLegalMoves(board, 'black')).toHaveLength(0);
+    expect(evaluatePosition(board, 'black')).toEqual({
+      status: 'red-win',
+      checkSide: null,
+      endReason: 'stalemate',
+    });
+  });
+
+  it('双方都没有进攻子力时属于简单和棋局面', () => {
+    const board = boardWithKings();
+    expect(isInsufficientMaterial(board)).toBe(true);
+    place(board, 2, 7, 'red', 'elephant');
+    place(board, 3, 8, 'red', 'advisor');
+    place(board, 5, 1, 'black', 'advisor');
+    expect(isInsufficientMaterial(board)).toBe(true);
+    place(board, 0, 5, 'black', 'pawn');
+    expect(isInsufficientMaterial(board)).toBe(false);
   });
 
   it('FEN 与坐标编号符合标准', () => {

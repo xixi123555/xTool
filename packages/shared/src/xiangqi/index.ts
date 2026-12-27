@@ -9,3 +9,4 @@ export * from './rules.js';
 export * from './gameState.js';
 export * from './notation.js';
 export * from './match.js';
+export * from './tactics.js';

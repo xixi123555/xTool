@@ -15,6 +15,7 @@ import { moveNotation } from './notation';
 import { isLegalMove, legalMovesFrom } from './rules';
 import { readSettings, saveSettings } from './settings';
 import { playMoveSound, setAmbience as applyAmbience, speakCapture, speakCheck } from './sound';
+import { detectLastTactic, type TacticalCue } from './tactics';
 import type { Difficulty, GameMode, Move, MoveRecord, Position, Side } from './types';
 
 export interface XiangqiGame {
@@ -36,6 +37,8 @@ export interface XiangqiGame {
   thinking: boolean;
   aiStatus: ChessAiStatus | null;
   aiNotice: string | null;
+  /** 最后一手形成的杀法/得子提示；没有则为 null */
+  tactic: TacticalCue | null;
   interactive: boolean;
   canUndo: boolean;
   selectSquare: (position: Position) => void;
@@ -73,6 +76,7 @@ export function useXiangqiGame(): XiangqiGame {
   const aiRunId = useRef(0);
 
   const snapshot = useMemo(() => buildSnapshot(moves), [moves]);
+  const tactic = useMemo(() => detectLastTactic(moves), [moves]);
   const targets = useMemo(
     () => (selected ? legalMovesFrom(snapshot.board, selected) : []),
     [snapshot.board, selected],
@@ -391,6 +395,7 @@ export function useXiangqiGame(): XiangqiGame {
     thinking,
     aiStatus,
     aiNotice,
+    tactic,
     interactive,
     canUndo,
     selectSquare,

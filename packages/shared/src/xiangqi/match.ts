@@ -8,10 +8,10 @@ import { boardKey, cloneBoard, pieceAt } from './board.js';
 import { buildSnapshot, replayBoard, turnAt } from './gameState.js';
 import { moveNotation } from './notation.js';
 import { isLegalMove, legalMovesFrom } from './rules.js';
-import type { GameStatus, Move, MoveRecord, Position, Side } from './types.js';
+import type { GameEndReason, GameStatus, Move, MoveRecord, Position, Side } from './types.js';
 
 export type MatchStatus = 'waiting' | 'playing' | 'red-win' | 'black-win' | 'draw';
-export type EndReason = 'checkmate' | 'resign' | 'draw-agreed' | 'abandoned';
+export type EndReason = GameEndReason;
 export type MatchErrorCode =
   | 'match-not-found'
   | 'match-ended'
@@ -160,7 +160,7 @@ export function playMove(
       ...state,
       moves,
       status: finished ? toMatchStatus(snapshot.status) : 'playing',
-      endReason: finished ? 'checkmate' : null,
+      endReason: finished ? snapshot.endReason : null,
       undoRequest: null,
       drawOffer: null,
       updatedAt: now,
@@ -333,7 +333,7 @@ export function viewOf(state: MatchState, online: { red: boolean; black: boolean
   };
 }
 
-/** 当前局面的重复局面计数：给“三次重复判和”留的钩子 */
+/** 当前局面的规范化字符串：用于调试与重复局面统计 */
 export function positionKey(state: MatchState): string {
   return boardKey(replayBoard(state.moves), turnOf(state));
 }

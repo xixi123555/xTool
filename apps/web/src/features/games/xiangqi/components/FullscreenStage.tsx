@@ -4,13 +4,14 @@
  * 页面宽大于高时棋盘整体旋转 90°，楚河汉界变成竖向；否则保持常规朝向。
  * 纵向时上下放双方的名牌与战果；横向时名牌收进顶部操作条，战果竖着排在棋盘两侧。
  */
-import { Minimize2, Settings2, Undo2 } from 'lucide-react';
+import { Minimize2, RotateCcw, Settings2, Undo2 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useElementSize } from '../../../../shared/hooks/useElementSize';
 import { cn } from '../../../../shared/lib/cn';
 import { useCaptureFlight, useCapturedTrays } from '../captureFlight';
 import { playerNames, turnText } from '../status';
+import type { GameEndReason } from '../types';
 import type { XiangqiGame } from '../useXiangqiGame';
 import { BoardView } from './BoardView';
 import { CaptureFlight } from './CaptureFlight';
@@ -31,6 +32,8 @@ interface FullscreenStageProps {
   statusText?: string;
   /** 顶栏额外的操作（在线对局放「邀请」） */
   actions?: ReactNode;
+  /** 在线对局的终局原因（认输、和棋协商、掉线等棋谱推不出来） */
+  endReason?: GameEndReason | null;
 }
 
 /** 棋盘宽高比：9 列 × 10 行 */
@@ -99,6 +102,7 @@ export function FullscreenStage({
   names: namesProp,
   statusText,
   actions,
+  endReason,
 }: FullscreenStageProps) {
   const { snapshot, moves, mode, humanSide, thinking, aiStatus } = game;
   const viewport = useViewportSize();
@@ -171,6 +175,13 @@ export function FullscreenStage({
           {statusText ?? turnText(snapshot, mode, humanSide, thinking)}
         </p>
         {actions}
+        {snapshot.status !== 'playing' && (
+          <BarButton
+            icon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
+            label="再来一局"
+            onClick={onRestart}
+          />
+        )}
         <BarButton
           icon={<Undo2 className="h-4 w-4" aria-hidden="true" />}
           label="悔棋"
@@ -229,11 +240,11 @@ export function FullscreenStage({
           {frame && (
             <BoardView
               game={game}
-              onRestart={onRestart}
               frameStyle={frame}
               boardWidth={boardWidth}
               rotated={landscape}
               flipped={flipped}
+              endReason={endReason}
               className="flex-none"
             />
           )}

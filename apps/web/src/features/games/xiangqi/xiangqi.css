@@ -5,6 +5,18 @@
  * 深色模式下把木色调深、提示色调亮，棋盘仍然清晰。
  */
 
+@font-face {
+  font-family: 'Xiangqi Brush';
+  src: url('./assets/xiangqi-brush.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.xq-stage {
+  container-type: inline-size;
+}
+
 .xq-board {
   --xq-wood-1: #f2d6a4;
   --xq-wood-2: #dcb277;
@@ -459,6 +471,178 @@
   outline-offset: 2px;
 }
 
+/* 棋盘内的毛笔字：只有字、印章和水墨晕染，没有卡片、遮罩或按钮。
+   字体为 SIL OFL 的 Yuji Syuku 子集，缺字时按顺序退回系统楷体。 */
+.xq-brush-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4cqw;
+  pointer-events: none;
+}
+
+.xq-brush-layer--warning {
+  z-index: 19;
+}
+
+.xq-brush {
+  --xq-brush-size: clamp(2.25rem, 11.5cqw, 6.5rem);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  max-width: 94cqw;
+  flex-direction: column;
+  align-items: center;
+  color: #2b160a;
+  font-family: 'Xiangqi Brush', 'KaiTi', 'STKaiti', 'Kaiti SC', serif;
+  font-weight: 400;
+  text-align: center;
+  transform: rotate(-2deg);
+}
+
+.xq-brush--result {
+  --xq-brush-size: clamp(2.75rem, 15cqw, 8.6rem);
+}
+
+.xq-brush--warning {
+  --xq-brush-size: clamp(1.6rem, 7.2cqw, 4rem);
+  color: #8b271d;
+  transform: rotate(-1deg);
+}
+
+.xq-brush__wash {
+  position: absolute;
+  z-index: -1;
+  inset: -38% -13%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgb(255 248 227 / 0.94) 0%,
+    rgb(253 239 207 / 0.82) 30%,
+    rgb(247 226 187 / 0.48) 54%,
+    transparent 72%
+  );
+  filter: blur(6px);
+}
+
+.xq-brush--warning .xq-brush__wash {
+  inset: -55% -16%;
+  opacity: 0.85;
+}
+
+.xq-brush__line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 100%;
+  gap: 0.02em;
+}
+
+.xq-brush__title {
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--xq-brush-size);
+  font-weight: 400;
+  line-height: 0.94;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.34);
+}
+
+.xq-brush__seal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--xq-brush-size) * 0.32);
+  height: calc(var(--xq-brush-size) * 0.32);
+  margin-top: calc(var(--xq-brush-size) * 0.05);
+  margin-left: 0.04em;
+  border-radius: 0.1em;
+  background: #aa2f22;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 236 213 / 0.5),
+    0 1px 2px rgb(62 28 8 / 0.2);
+  color: #fff1d8;
+  font-family: inherit;
+  font-size: calc(var(--xq-brush-size) * 0.28);
+  line-height: 1;
+  transform: rotate(4deg);
+  opacity: 0.93;
+}
+
+.xq-brush__detail {
+  max-width: 94cqw;
+  margin-top: max(0.35em, 2.2cqw);
+  color: #5c341d;
+  font-family: inherit;
+  font-size: clamp(0.95rem, 2.55cqw, 1.35rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.12em;
+  text-wrap: balance;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.36);
+}
+
+.xq-brush--warning .xq-brush__detail {
+  color: #79251b;
+  font-size: clamp(0.86rem, 2.25cqw, 1.14rem);
+}
+
+.xq-brush-layer--cue {
+  animation: xq-brush-cue 3.6s ease both;
+}
+
+.xq-brush-layer--result {
+  animation: xq-brush-stamp 0.5s cubic-bezier(0.18, 0.9, 0.32, 1.15) both;
+}
+
+.xq-brush-layer--warning {
+  animation: xq-brush-in 0.35s ease-out both;
+}
+
+@keyframes xq-brush-cue {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes xq-brush-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.28) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes xq-brush-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xq-piece,
   .xq-target,
@@ -468,7 +652,8 @@
   .xq-last--from,
   .xq-last--to,
   .xq-arrow__shape,
-  .xq-thinking-dots > span {
+  .xq-thinking-dots > span,
+  .xq-brush-layer {
     animation: none;
     transition: none;
   }

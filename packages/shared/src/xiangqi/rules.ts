@@ -249,6 +249,8 @@ export function isLegalMove(board: Board, move: Move): boolean {
 export interface PositionStatus {
   status: 'playing' | 'red-win' | 'black-win';
   checkSide: Side | null;
+  /** 无子可走时区分将死与困毙；局面未结束时为 null */
+  endReason: 'checkmate' | 'stalemate' | null;
 }
 
 /**
@@ -258,18 +260,48 @@ export interface PositionStatus {
 export function evaluatePosition(board: Board, turn: Side): PositionStatus {
   const redKing = findKing(board, RED);
   const blackKing = findKing(board, BLACK);
-  if (!redKing && !blackKing) return { status: 'playing', checkSide: null };
-  if (!redKing) return { status: 'black-win', checkSide: null };
-  if (!blackKing) return { status: 'red-win', checkSide: null };
+  if (!redKing && !blackKing) return { status: 'playing', checkSide: null, endReason: null };
+  if (!redKing) return { status: 'black-win', checkSide: null, endReason: 'checkmate' };
+  if (!blackKing) return { status: 'red-win', checkSide: null, endReason: 'checkmate' };
 
   const moves = generateLegalMoves(board, turn);
   if (moves.length === 0) {
+    const inCheck = isInCheck(board, turn);
     return {
       status: turn === RED ? 'black-win' : 'red-win',
-      checkSide: isInCheck(board, turn) ? turn : null,
+      checkSide: inCheck ? turn : null,
+      endReason: inCheck ? 'checkmate' : 'stalemate',
     };
   }
-  return { status: 'playing', checkSide: isInCheck(board, turn) ? turn : null };
+  return {
+    status: 'playing',
+    checkSide: isInCheck(board, turn) ? turn : null,
+    endReason: null,
+  };
+}
+
+/**
+ * 双方都没有车、马、炮、兵卒，属于无法取胜的简单局面。
+ * 这里只判最明确的「无进攻子力」，不去猜单车对士象这类尚有胜机的残局。
+ */
+export function isInsufficientMaterial(board: Board): boolean {
+  let redAttack = false;
+  let blackAttack = false;
+  for (let y = 0; y < BOARD_HEIGHT; y += 1) {
+    for (let x = 0; x < BOARD_WIDTH; x += 1) {
+      const piece = pieceAt(board, x, y);
+      if (!piece) continue;
+      const attacking =
+        piece.kind === 'rook' ||
+        piece.kind === 'horse' ||
+        piece.kind === 'cannon' ||
+        piece.kind === 'pawn';
+      if (!attacking) continue;
+      if (piece.side === RED) redAttack = true;
+      else blackAttack = true;
+    }
+  }
+  return !redAttack && !blackAttack;
 }
 
 export function moveId(move: Move): string {
