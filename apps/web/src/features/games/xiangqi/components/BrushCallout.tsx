@@ -4,10 +4,28 @@
  * 只有文字与水墨晕染，没有卡片、遮罩或按钮；整个元素 pointer-events: none，
  * 不会挡住棋盘点击。按钮仍在棋盘外的状态栏里。
  */
+import type { CSSProperties } from 'react';
+
 import { brushResultTitle, endReasonCaption } from '../status';
 import type { GameEndReason, GameMode, GameStatus, Side, TacticalCue } from '../types';
 
 const BRUSH_SIDE: Record<Side, string> = { red: '紅方', black: '黑方' };
+
+/** 提示字出现时向外飞散的墨点：固定角度分布，每次出现都从同一套动效开始 */
+function InkSplash({ count }: { count: number }) {
+  return (
+    <span className="xq-brush__splash" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => {
+        const style = {
+          '--xq-angle': `${index * 137.5}deg`,
+          '--xq-reach': `${-7 - (index % 4) * 1.8}cqw`,
+          '--xq-delay': `${(index % 5) * 16}ms`,
+        } as CSSProperties;
+        return <i key={index} style={style} />;
+      })}
+    </span>
+  );
+}
 
 function InkCalligraphy({
   variant,
@@ -30,6 +48,7 @@ function InkCalligraphy({
       aria-label={label}
     >
       <span className="xq-brush__wash" aria-hidden="true" />
+      {variant !== 'warning' && <InkSplash count={variant === 'result' ? 14 : 10} />}
       <span className="xq-brush__line">
         <strong className="xq-brush__title">{title}</strong>
         {seal && (

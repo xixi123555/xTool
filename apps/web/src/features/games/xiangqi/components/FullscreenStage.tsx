@@ -4,7 +4,7 @@
  * 页面宽大于高时棋盘整体旋转 90°，楚河汉界变成竖向；否则保持常规朝向。
  * 纵向时上下放双方的名牌与战果；横向时名牌收进顶部操作条，战果竖着排在棋盘两侧。
  */
-import { Minimize2, RotateCcw, Settings2, Undo2 } from 'lucide-react';
+import { Lightbulb, Minimize2, RotateCcw, Settings2, Undo2 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useElementSize } from '../../../../shared/hooks/useElementSize';
@@ -145,6 +145,17 @@ export function FullscreenStage({
   }
   const frameHeight = frame ? Number(frame.height) : 0;
   const trayPiece = trayPieceSize(boardWidth);
+  const displayStatus =
+    statusText ??
+    `${turnText(snapshot, mode, humanSide, thinking)}${
+      game.hinting
+        ? ' · 正在支招…'
+        : game.hint
+          ? ` · 支招：${game.hint.notation}`
+          : game.hintError
+            ? ` · ${game.hintError}`
+            : ''
+    }`;
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-canvas">
@@ -172,7 +183,7 @@ export function FullscreenStage({
           className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-subtle"
         >
           {thinking && <ThinkingDots />}
-          {statusText ?? turnText(snapshot, mode, humanSide, thinking)}
+          {displayStatus}
         </p>
         {actions}
         {snapshot.status !== 'playing' && (
@@ -180,6 +191,14 @@ export function FullscreenStage({
             icon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
             label="再来一局"
             onClick={onRestart}
+          />
+        )}
+        {playing && game.requestHint && (
+          <BarButton
+            icon={<Lightbulb className="h-4 w-4" aria-hidden="true" />}
+            label={game.hinting ? '支招中' : '支招'}
+            onClick={game.requestHint}
+            disabled={!game.interactive || game.hinting}
           />
         )}
         <BarButton

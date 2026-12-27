@@ -6,6 +6,9 @@
  * 两者都缓起缓收、电平留足余量，避免突然出声。
  */
 export type MoveSoundKind = 'move' | 'capture';
+/** 棋局提示的短促强调音，与语音一起构成「游戏语音」 */
+export type CueAccentKind =
+  'tactic' | 'check' | 'checkmate' | 'result' | 'warning' | 'hint' | 'select' | 'invalid';
 
 /** 走子声主音量 */
 const MOVE_GAIN = 0.4;
@@ -326,6 +329,10 @@ export interface OutputChain {
   move: GainNode;
   /** 背景音总线 */
   ambience: GainNode;
+  /** 预合成人声总线，不加低通，保证咬字清楚 */
+  voice: GainNode;
+  /** 提示强调音总线 */
+  accent: GainNode;
 }
 
 /** 输出链路：两条总线汇入一个低通；高频略微压低，听感更接近木头而不是电子声 */
@@ -340,7 +347,90 @@ export function createOutputChain(ctx: BaseAudioContext): OutputChain {
   const ambience = ctx.createGain();
   ambience.gain.value = AMBIENCE_GAIN;
   ambience.connect(soften);
-  return { move, ambience };
+  const voice = ctx.createGain();
+  voice.gain.value = 0.9;
+  voice.connect(ctx.destination);
+  const accent = ctx.createGain();
+  accent.gain.value = 0.5;
+  accent.connect(ctx.destination);
+  return { move, ambience, voice, accent };
+}
+
+/** 语音与强调音：短促的鼓点、金属泛音和提示铃声，全部现场合成 */
+function scheduleCueAccent(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  when: number,
+  kind: CueAccentKind,
+): void {
+  const chime = (frequency: number, at: number, peak: number, decay: number) => {
+    tone(ctx, out, at, {
+      type: 'triangle',
+      from: frequency,
+      to: frequency * 0.996,
+      glide: decay * 0.8,
+      peak,
+      attack: 0.004,
+      decay,
+    });
+  };
+
+  switch (kind) {
+    case 'select':
+      knock(ctx, out, when, 1.55, 0.12, 1.35);
+      break;
+    case 'invalid':
+      knock(ctx, out, when, 0.55, 0.24, 0.6);
+      break;
+    case 'check':
+      chime(880, when, 0.2, 0.18);
+      chime(1320, when + 0.055, 0.11, 0.26);
+      break;
+    case 'warning':
+      knock(ctx, out, when, 0.72, 0.5, 0.8);
+      knock(ctx, out, when + 0.18, 0.6, 0.58, 0.8);
+      break;
+    case 'hint':
+      chime(523.25, when, 0.13, 0.24);
+      chime(659.25, when + 0.075, 0.12, 0.24);
+      chime(783.99, when + 0.15, 0.13, 0.3);
+      break;
+    case 'tactic':
+      knock(ctx, out, when, 0.82, 0.72, 1.15);
+      tone(ctx, out, when, {
+        type: 'sine',
+        from: 130,
+        to: 55,
+        glide: 0.22,
+        peak: 0.4,
+        attack: 0.004,
+        decay: 0.26,
+      });
+      chime(990, when + 0.03, 0.16, 0.36);
+      chime(1320, when + 0.12, 0.11, 0.42);
+      break;
+    case 'checkmate':
+      knock(ctx, out, when, 0.72, 0.88, 1.15);
+      knock(ctx, out, when + 0.12, 0.56, 0.68, 1.05);
+      tone(ctx, out, when, {
+        type: 'sine',
+        from: 150,
+        to: 45,
+        glide: 0.28,
+        peak: 0.48,
+        attack: 0.004,
+        decay: 0.32,
+      });
+      chime(660, when + 0.04, 0.17, 0.42);
+      chime(990, when + 0.09, 0.14, 0.42);
+      chime(1320, when + 0.14, 0.11, 0.48);
+      break;
+    case 'result':
+      chime(440, when, 0.11, 0.45);
+      chime(554.37, when + 0.1, 0.09, 0.45);
+      chime(659.25, when + 0.2, 0.1, 0.5);
+      break;
+  }
 }
 
 type AudioContextCtor = typeof AudioContext;
@@ -348,6 +438,8 @@ type AudioContextCtor = typeof AudioContext;
 let context: AudioContext | null = null;
 let moveBus: GainNode | null = null;
 let ambienceBus: GainNode | null = null;
+let voiceBus: GainNode | null = null;
+let accentBus: GainNode | null = null;
 let gestureSeen = false;
 let speechPrimed = false;
 let ambienceWanted = false;
@@ -373,7 +465,7 @@ interface CueOptions {
  * 语音提示：借用浏览器的语音合成，一次只播一句。
  * 没有中文音色时不出声，避免用别的语种硬读；切到后台时也不播报。
  */
-function speak(text: string, options: CueOptions = {}): void {
+export function speakFallback(text: string, options: CueOptions = {}): void {
   if (!gestureSeen || document.hidden || !('speechSynthesis' in window)) return;
   const synth = window.speechSynthesis;
   const voice = pickChineseVoice(synth);
@@ -392,16 +484,6 @@ function speak(text: string, options: CueOptions = {}): void {
   }
 }
 
-/** 将军：语速略慢、音调略高，把两个字拉长一点 */
-export function speakCheck(): void {
-  speak('将军', { rate: 0.85, pitch: 1.1, volume: 0.9 });
-}
-
-/** 吃子：短促的一声「吃」 */
-export function speakCapture(): void {
-  speak('吃', { rate: 0.9, pitch: 1.15, volume: 0.85 });
-}
-
 function ensureContext(): AudioContext | null {
   if (context) return context;
   const Ctor: AudioContextCtor | undefined =
@@ -412,7 +494,34 @@ function ensureContext(): AudioContext | null {
   const chain = createOutputChain(context);
   moveBus = chain.move;
   ambienceBus = chain.ambience;
+  voiceBus = chain.voice;
+  accentBus = chain.accent;
   return context;
+}
+
+export interface VoiceOutput {
+  ctx: AudioContext;
+  bus: GainNode;
+}
+
+/** 语音播放层取同一套已解锁的 Web Audio 上下文，后台标签页里不出声 */
+export function getVoiceOutput(): VoiceOutput | null {
+  if (!gestureSeen) return null;
+  const ctx = ensureContext();
+  if (!ctx || !voiceBus) return null;
+  if (ctx.state !== 'running') {
+    void ctx.resume().catch(() => undefined);
+    return null;
+  }
+  return { ctx, bus: voiceBus };
+}
+
+/** 提示强调音跟随语音，放在独立总线，不压低人声清晰度 */
+export function playCueAccent(kind: CueAccentKind): void {
+  if (!gestureSeen) return;
+  const ctx = ensureContext();
+  if (!ctx || !accentBus || ctx.state !== 'running') return;
+  scheduleCueAccent(ctx, accentBus, ctx.currentTime + 0.008, kind);
 }
 
 /** 背景音只在上下文真正出声时才启动，暂停、挂起期间不空转 */

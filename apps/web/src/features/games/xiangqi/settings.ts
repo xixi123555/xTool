@@ -13,7 +13,7 @@ export interface GameSettings {
   moveSound: boolean;
   /** 对局背景音效，默认关闭 */
   ambience: boolean;
-  /** 语音提示（将军、吃子），默认开启 */
+  /** 语音播报（杀法、将军、终局与吃子），默认开启 */
   voiceCue: boolean;
   /** 立体棋盘，默认开启；关掉回到平面棋盘 */
   board3d: boolean;

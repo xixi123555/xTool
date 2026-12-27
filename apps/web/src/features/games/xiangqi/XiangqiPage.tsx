@@ -3,7 +3,7 @@
  * 双方的名牌和战果分列棋盘上下，棋盘下方是行棋提示与悔棋。
  * 点「全屏」后铺满视口，棋盘长边顺着页面较长的一边。
  */
-import { Maximize2, Settings2, Undo2 } from 'lucide-react';
+import { Lightbulb, Maximize2, Settings2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -62,13 +62,14 @@ export function XiangqiPage() {
         game.tactic ? ` · ${game.tactic.label}` : ''
       }`
     : '点选棋子查看可落子位置';
-  const hint = !playing
-    ? (endReasonText(snapshot.endReason) ?? lastMoveHint)
-    : selected
-      ? targets.length > 0
-        ? `可选 ${targets.length} 个落点`
-        : '该棋子暂无合法落点'
-      : lastMoveHint;
+  let hint = lastMoveHint;
+  if (!playing) hint = endReasonText(snapshot.endReason) ?? lastMoveHint;
+  else if (game.hinting) hint = '正在支招…';
+  else if (game.hintError) hint = game.hintError;
+  else if (game.hint) hint = `支招：${game.hint.notation}`;
+  else if (selected) {
+    hint = targets.length > 0 ? `可选 ${targets.length} 个落点` : '该棋子暂无合法落点';
+  }
 
   const handleRestart = async () => {
     // 对局已经结束时不必再确认「当前棋局会被清空」
@@ -185,6 +186,17 @@ export function XiangqiPage() {
                     onClick={() => void handleRestart()}
                   >
                     再来一局
+                  </button>
+                )}
+                {playing && game.requestHint && (
+                  <button
+                    type="button"
+                    className="btn-secondary h-8 flex-shrink-0 px-3 text-xs"
+                    onClick={game.requestHint}
+                    disabled={!game.interactive || game.hinting}
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                    {game.hinting ? '支招中' : '支招'}
                   </button>
                 )}
                 <button

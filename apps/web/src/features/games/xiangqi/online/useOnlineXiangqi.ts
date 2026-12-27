@@ -18,10 +18,12 @@ import {
   type Side,
 } from '@xtool/shared';
 
+import { playGameVoice, stopAnnouncer } from '../announcer';
 import { useCaptureFlight } from '../captureFlight';
-import { playMoveSound, speakCapture, speakCheck } from '../sound';
+import { playCueAccent, playMoveSound } from '../sound';
 import { readSettings, saveSettings, type GameSettings } from '../settings';
 import type { XiangqiGame } from '../useXiangqiGame';
+import { voiceGroupForEnd, voiceGroupForMove } from '../voiceCues';
 import { useAuthStore } from '../../../../shared/store/auth';
 import { fetchMatchView } from './api';
 import { connectChessSocket } from './socket';
@@ -97,6 +99,11 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
   const socketRef = useRef<Socket | null>(null);
   const matchIdRef = useRef<string | null>(initialMatchId ?? null);
   const soundedRef = useRef(0);
+  const viewAudioRef = useRef<{
+    id: string;
+    status: MatchView['status'];
+    count: number;
+  } | null>(null);
   // 声音开关随时可能改，用 ref 读，别让 socket 因为改设置重连
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -150,18 +157,43 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     const count = next.moves.length;
     const sounded = soundedRef.current;
     soundedRef.current = count;
+    const previous = viewAudioRef.current;
+    viewAudioRef.current = { id: next.id, status: next.status, count };
     // 重开一局：还在飞的吃子元素一并清掉，免得它落到已经空了的托盘上
     if (count === 0) useCaptureFlight.getState().clear();
-    // 只给「刚多出来一手」配音，重连拿到的全量视图不响
-    if (count !== sounded + 1) return;
-    const latest = next.moves.at(-1);
-    if (!latest) return;
-    const { moveSound, voiceCue } = settingsRef.current;
-    const check = next.status === 'playing' ? buildSnapshot(next.moves).checkSide : null;
-    if (moveSound) playMoveSound(latest.captured ? 'capture' : 'move');
-    if (voiceCue) {
-      if (check) speakCheck();
-      else if (latest.captured) speakCapture();
+    // 只给「刚多出来一手」播走子与棋局语音，重连拿到的全量视图不响
+    if (count === sounded + 1) {
+      const latest = next.moves.at(-1);
+      if (!latest) return;
+      const { moveSound, voiceCue } = settingsRef.current;
+      if (moveSound) playMoveSound(latest.captured ? 'capture' : 'move');
+      if (voiceCue) {
+        const after = buildSnapshot(next.moves);
+        const group = voiceGroupForMove({
+          tactic: detectLastTactic(next.moves),
+          status: after.status,
+          endReason: after.endReason,
+          longCheckSide: after.longCheckSide,
+          checkSide: after.checkSide,
+          captured: Boolean(latest.captured),
+          mode: 'pvp',
+          humanSide: 'red',
+        });
+        if (group) playGameVoice(group);
+      }
+      return;
+    }
+    // 对方认输、双方和棋、掉线判负这些不是走子触发的终局，也补一句结果播报
+    if (
+      previous &&
+      previous.id === next.id &&
+      previous.status === 'playing' &&
+      previous.count === count &&
+      next.status !== 'playing' &&
+      next.status !== 'waiting' &&
+      settingsRef.current.voiceCue
+    ) {
+      playGameVoice(voiceGroupForEnd(next.status, next.endReason, 'pvp', 'red'));
     }
   }, []);
 
@@ -296,10 +328,12 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
 
   const leaveMatch = useCallback(() => {
     matchIdRef.current = null;
+    viewAudioRef.current = null;
     setSeat(null);
     setView(null);
     setSelected(null);
     setCarrying(false);
+    stopAnnouncer();
     const url = new URL(window.location.href);
     url.searchParams.delete('match');
     window.history.replaceState(null, '', url.toString());
@@ -310,6 +344,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
       if (!interactive) return;
       const piece = pieceAt(snapshot.board, position.x, position.y);
       if (piece && piece.side === mySide) {
+        if (settingsRef.current.moveSound) playCueAccent('select');
         setSelected((current) =>
           current && current.x === position.x && current.y === position.y ? null : position,
         );
@@ -335,6 +370,22 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
       return next;
     });
   }, []);
+
+  const changeVoiceCue = useCallback(
+    (on: boolean) => {
+      changeSetting({ voiceCue: on });
+      if (on) playGameVoice('voice-enabled');
+      else stopAnnouncer();
+    },
+    [changeSetting],
+  );
+
+  useEffect(
+    () => () => {
+      stopAnnouncer();
+    },
+    [],
+  );
 
   const canUndo = Boolean(view) && moves.length > 0 && view?.status === 'playing';
 
@@ -365,6 +416,10 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     aiStatus: null,
     aiNotice: null,
     tactic,
+    hint: null,
+    hinting: false,
+    hintError: null,
+    requestHint: null,
     interactive,
     canUndo,
     selectSquare,
@@ -375,7 +430,7 @@ export function useOnlineXiangqi(initialMatchId?: string): OnlineGame {
     changeHumanSide: async () => {},
     changeMoveSound: (on) => changeSetting({ moveSound: on }),
     changeAmbience: (on) => changeSetting({ ambience: on }),
-    changeVoiceCue: (on) => changeSetting({ voiceCue: on }),
+    changeVoiceCue,
     changeBoard3d: (on) => changeSetting({ board3d: on }),
     changeCarrySpeed: (value) => changeSetting({ carrySpeed: value }),
     changeUniformStep: (on) => changeSetting({ uniformStep: on }),

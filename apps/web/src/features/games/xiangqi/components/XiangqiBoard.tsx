@@ -16,6 +16,8 @@ interface XiangqiBoardProps {
   selected: Position | null;
   targets: Move[];
   lastMove: Move | null;
+  /** 本机「支招」推荐的一手：用金色箭头叠在上一步之上 */
+  hint?: Move | null;
   checkSide: Side | null;
   interactive: boolean;
   onSquareClick: (position: Position) => void;
@@ -212,6 +214,7 @@ export function XiangqiBoard({
   selected,
   targets,
   lastMove,
+  hint = null,
   checkSide,
   interactive,
   onSquareClick,
@@ -246,6 +249,29 @@ export function XiangqiBoard({
             aria-hidden="true"
           >
             <LastMoveArrow key={lastMoveKey} move={lastMove} />
+          </svg>
+        </>
+      )}
+
+      {hint && (
+        <>
+          <span
+            className="xq-last xq-last--from xq-last--hint"
+            style={spotStyle(hint.from.x, hint.from.y)}
+          />
+          <span
+            className="xq-last xq-last--to xq-last--hint"
+            style={spotStyle(hint.to.x, hint.to.y)}
+          />
+          <svg
+            viewBox={`0 0 ${BOARD_PX.width} ${BOARD_PX.height}`}
+            className="xq-arrow xq-arrow--hint"
+            aria-hidden="true"
+          >
+            <LastMoveArrow
+              key={`hint-${hint.from.x},${hint.from.y}-${hint.to.x},${hint.to.y}`}
+              move={hint}
+            />
           </svg>
         </>
       )}

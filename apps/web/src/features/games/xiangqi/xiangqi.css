@@ -285,6 +285,11 @@
   animation: xq-last-in 0.45s ease-out both;
 }
 
+.xq-last--hint {
+  --xq-last: #b45309;
+  z-index: 8;
+}
+
 @keyframes xq-last-in {
   from {
     opacity: 0;
@@ -327,6 +332,37 @@
   stroke-width: 2;
   stroke-linejoin: round;
   paint-order: stroke;
+}
+
+.xq-arrow--hint {
+  --xq-last: #b45309;
+  z-index: 9;
+  filter: drop-shadow(0 0 5px rgb(255 226 151 / 0.55));
+}
+
+.xq-arrow--hint .xq-arrow__line {
+  stroke-dasharray: 10 7;
+  animation: xq-hint-dash 0.8s linear infinite;
+}
+
+.xq-arrow--hint .xq-arrow__head {
+  animation: xq-hint-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes xq-hint-dash {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+
+@keyframes xq-hint-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 @keyframes xq-arrow-in {
@@ -515,7 +551,7 @@
 
 .xq-brush__wash {
   position: absolute;
-  z-index: -1;
+  z-index: -2;
   inset: -38% -13%;
   border-radius: 50%;
   background: radial-gradient(
@@ -526,6 +562,49 @@
     transparent 72%
   );
   filter: blur(6px);
+}
+
+.xq-brush__splash {
+  position: absolute;
+  z-index: -1;
+  inset: -18%;
+  pointer-events: none;
+}
+
+.xq-brush__splash::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 13cqw;
+  aspect-ratio: 1;
+  border: 2px solid rgb(167 47 34 / 0.36);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: xq-brush-ring 0.9s ease-out both;
+}
+
+.xq-brush__splash i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(4px, 1.05cqw, 9px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #a72f22;
+  opacity: 0;
+  animation: xq-brush-splash 1.08s cubic-bezier(0.16, 0.72, 0.28, 1) both;
+  animation-delay: var(--xq-delay, 0ms);
+}
+
+.xq-brush__splash i:nth-child(3n + 2) {
+  background: #bf8b2d;
+}
+
+.xq-brush__splash i:nth-child(4n) {
+  width: clamp(2px, 0.55cqw, 5px);
+  background: #4b2b1a;
 }
 
 .xq-brush--warning .xq-brush__wash {
@@ -643,6 +722,36 @@
   }
 }
 
+@keyframes xq-brush-ring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  22% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+}
+
+@keyframes xq-brush-splash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--xq-angle, 0deg))
+      translateY(calc(var(--xq-reach, -8cqw) * 0.25)) scale(0.25);
+  }
+  16% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--xq-angle, 0deg))
+      translateY(var(--xq-reach, -8cqw)) scale(0.95);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xq-piece,
   .xq-target,
@@ -653,7 +762,11 @@
   .xq-last--to,
   .xq-arrow__shape,
   .xq-thinking-dots > span,
-  .xq-brush-layer {
+  .xq-brush-layer,
+  .xq-brush__splash i,
+  .xq-brush__splash::after,
+  .xq-arrow--hint .xq-arrow__line,
+  .xq-arrow--hint .xq-arrow__head {
     animation: none;
     transition: none;
   }

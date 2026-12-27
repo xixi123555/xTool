@@ -102,6 +102,7 @@ function FlatBoard({
         selected={selected}
         targets={targets}
         lastMove={snapshot.lastMove}
+        hint={game.hint?.move ?? null}
         checkSide={snapshot.checkSide}
         interactive={game.interactive}
         onSquareClick={game.selectSquare}
@@ -213,7 +214,10 @@ export function BoardView({
         />
       ) : /* 长将警告与杀法提示共用棋盘中央，先让刚出现的杀法字停一会儿 */
       announcement ? (
-        <BrushCue cue={announcement} />
+        <BrushCue
+          key={`${announcement.ply}-${announcement.kind}-${announcement.detail}`}
+          cue={announcement}
+        />
       ) : snapshot.longCheckSide ? (
         <BrushLongCheck side={snapshot.longCheckSide} />
       ) : null}

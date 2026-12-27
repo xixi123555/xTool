@@ -257,7 +257,7 @@ export function XiangqiPanel({ game, onRestart }: XiangqiPanelProps) {
 
           <div className="space-y-3 border-t border-line pt-4">
             <ToggleRow label="走子音效" on={game.moveSound} onChange={game.changeMoveSound} />
-            <ToggleRow label="语音提示" on={game.voiceCue} onChange={game.changeVoiceCue} />
+            <ToggleRow label="语音播报" on={game.voiceCue} onChange={game.changeVoiceCue} />
             <ToggleRow label="背景音效" on={game.ambience} onChange={game.changeAmbience} />
           </div>
         </div>
